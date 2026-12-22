@@ -16,9 +16,39 @@
     'For Procurement': 'var(--ip-procurement)',
     Terminated: 'var(--ip-terminated)',
   };
+  const CATEGORY_ORDER = [
+    'Roads',
+    'Bridges',
+    'Buildings and Facilities',
+    'Water Provision and Storage',
+    'Flood Control and Drainage',
+    'Other',
+  ];
+  const CATEGORY_COLOR = {
+    Roads: 'var(--ip-cat-roads)',
+    Bridges: 'var(--ip-cat-bridges)',
+    'Buildings and Facilities': 'var(--ip-cat-buildings)',
+    'Water Provision and Storage': 'var(--ip-cat-water)',
+    'Flood Control and Drainage': 'var(--ip-cat-flood)',
+  };
+  // 16×16 stroke paths. The icon always shows the category, so color is never the only cue.
+  const CATEGORY_ICON = {
+    Roads: 'M5.5 2 2.5 14M10.5 2l3 12M8 2.5v2M8 7v2M8 11.5v2',
+    Bridges: 'M1 10h14M3.5 10v4M12.5 10v4M1.5 10C4 4 12 4 14.5 10M8 5.5V10',
+    'Buildings and Facilities': 'M3.5 14V2.5h9V14M1.5 14h13M6.5 6h.01M9.5 6h.01M6.5 9h.01M9.5 9h.01M8 14v-2',
+    'Water Provision and Storage': 'M8 1.8c2.6 3.3 4.2 5.4 4.2 7.8a4.2 4.2 0 0 1-8.4 0C3.8 7.2 5.4 5.1 8 1.8Z',
+    'Flood Control and Drainage': 'M1.5 6c1.6-2 3.2-2 4.8 0s3.2 2 4.8 0 2.4-1.5 3.4-1M1.5 11c1.6-2 3.2-2 4.8 0s3.2 2 4.8 0 2.4-1.5 3.4-1',
+    Other: 'M8 5v6M5 8h6',
+  };
+  // Pin diameter by budget. Roughly half the projects fall in the first step, a tenth in the last.
+  const SIZE_MID = 5e6;
+  const SIZE_BIG = 50e6;
+  const pinSize = (budget) => (budget >= SIZE_BIG ? 34 : budget >= SIZE_MID ? 26 : 20);
 
   const $ = (id) => document.getElementById(id);
-  const state = { all: [], filtered: [], view: 'map', page: 1, map: null, cluster: null, syncedAt: null };
+  const state = { all: [], filtered: [], view: 'map', page: 1, map: null, cluster: null, syncedAt: null, colorBy: 'status', base: 'streets' };
+  // dirty: markers need rebuilding. wantFit: re-frame the map around them. atFit: the user hasn't moved it since.
+  const mapState = { dirty: true, wantFit: true, atFit: false, tiles: null };
 
   // ---------- i18n ----------
 
@@ -56,6 +86,9 @@
 
   const statusColor = (s) => STATUS_COLOR[s] || 'var(--ip-other)';
   const badge = (s) => `<span class="ip-badge" style="--c:${statusColor(s)}">${esc(statusLabel(s))}</span>`;
+  const categoryColor = (c) => CATEGORY_COLOR[c] || 'var(--ip-other)';
+  const glyph = (c) =>
+    `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${CATEGORY_ICON[c] || CATEGORY_ICON.Other}"/></svg>`;
   const placeOf = (p) => [p.lgu, p.office].filter(Boolean).join(' · ') || '—';
 
   // ---------- filters ----------
@@ -126,8 +159,11 @@
     return true;
   }
 
-  function apply(keepPage) {
+  // fit: 'always' re-frames the map; otherwise it only moves when nothing would be left in view.
+  function apply({ keepPage = false, fit = '' } = {}) {
     const f = readFilters();
+    mapState.dirty = true;
+    if (fit === 'always') mapState.wantFit = true;
 
     // Status counts reflect every other filter, so they show what checking a box would add.
     const counts = {};
@@ -142,6 +178,7 @@
   // ---------- rendering ----------
 
   function render() {
+    if (!state.all.length) return;
     const list = state.filtered;
     const mapped = list.filter((p) => p.lat != null).length;
     const budget = list.reduce((sum, p) => sum + (p.budget || 0), 0);
@@ -159,11 +196,24 @@
       $('synced-foot').textContent = ' · ' + $('synced').textContent;
     }
 
-    $('empty').hidden = list.length > 0;
-    $('view-map').hidden = state.view !== 'map' || list.length === 0;
+    const isMap = state.view === 'map';
+    $('unmapped').textContent =
+      isMap && list.length > mapped
+        ? t('ip-unmapped', '{n} matching projects have no usable location and appear only in the table.', { n: num(list.length - mapped) })
+        : '';
+    for (const el of document.querySelectorAll('[data-map-only]')) el.hidden = !isMap;
+    renderFiltersToggle();
+
+    // The map stays up with no results: removing it would break full screen.
+    $('empty').hidden = isMap || list.length > 0;
+    $('map-empty').hidden = mapped > 0;
+    $('map-empty').textContent = list.length
+      ? t('ip-map-none', 'None of these projects has a usable location. See them in the table.')
+      : t('ip-empty', 'No projects match these filters.');
+    $('view-map').hidden = !isMap;
     $('view-table').hidden = state.view !== 'table' || list.length === 0;
 
-    if (state.view === 'map') renderMap();
+    if (isMap) renderMap();
     else renderTable();
   }
 
@@ -178,48 +228,300 @@
     ];
     return `<div class="ip-popup"><h3>${esc(p.title)}</h3>
       <span class="ip-sub">${esc(categoryLabel(p.category))}</span>
+      ${p.status === 'On-Going' && p.progress != null ? `<div class="ip-progress"><span style="width:${Math.min(100, Math.max(0, Number(p.progress) || 0))}%"></span></div>` : ''}
       <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
   }
 
-  function initMap() {
-    state.map = L.map('ip-map', { scrollWheelZoom: true }).setView(BUKIDNON_CENTER, 9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(state.map);
-    state.cluster = L.markerClusterGroup({
-      chunkedLoading: true,
-      maxClusterRadius: 45,
-      iconCreateFunction(c) {
-        const n = c.getChildCount();
-        const size = n < 10 ? 30 : n < 100 ? 36 : 44;
-        return L.divIcon({ className: '', html: `<div class="ip-cluster">${n}</div>`, iconSize: [size, size] });
-      },
+  const keyOf = (p) => (state.colorBy === 'category' ? p.category : p.status);
+  const colorOf = (key) => (state.colorBy === 'category' ? categoryColor(key) : statusColor(key));
+  const labelOf = (key) => (state.colorBy === 'category' ? categoryLabel(key) : statusLabel(key));
+
+  // Projects per status (or category) in a cluster, in legend order, plus their total budget.
+  function clusterMix(cluster) {
+    const counts = {};
+    let budget = 0;
+    const children = cluster.getAllChildMarkers();
+    for (const m of children) {
+      const k = keyOf(m.project);
+      counts[k] = (counts[k] || 0) + 1;
+      budget += m.project.budget || 0;
+    }
+    const order = state.colorBy === 'category' ? CATEGORY_ORDER : STATUS_ORDER;
+    const mix = Object.entries(counts).sort(
+      ([a], [b]) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99),
+    );
+    return { mix, budget, total: children.length };
+  }
+
+  function clusterIcon(cluster) {
+    const { mix, total } = clusterMix(cluster);
+    let at = 0;
+    const stops = mix.map(([k, n]) => {
+      const from = at;
+      at += (n / total) * 100;
+      return `${colorOf(k)} ${from.toFixed(2)}% ${at.toFixed(2)}%`;
     });
-    state.map.addLayer(state.cluster);
+    const size = total < 10 ? 36 : total < 100 ? 44 : total < 500 ? 54 : 64;
+    return L.divIcon({
+      className: 'ip-marker',
+      html: `<div class="ip-cluster" style="--ring:conic-gradient(${stops.join(',')})"><span>${num(total)}</span></div>`,
+      iconSize: [size, size],
+    });
+  }
+
+  function clusterTip(cluster) {
+    const { mix, budget, total } = clusterMix(cluster);
+    return `<div class="ip-tip"><strong>${num(total)} · ${pesoShort(budget)}</strong>${mix
+      .map(([k, n]) => `<span><i class="ip-status-dot" style="--c:${colorOf(k)}"></i>${esc(labelOf(k))}<b>${num(n)}</b></span>`)
+      .join('')}</div>`;
+  }
+
+  const pinHtml = (p) =>
+    `<div class="ip-pin${p.status === 'Terminated' ? ' ip-pin-square' : ''}" style="--c:${colorOf(keyOf(p))};--s:${pinSize(p.budget)}px">${glyph(p.category)}</div>`;
+
+  function initMap() {
+    const map = L.map('ip-map', { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, maxZoom: 18 }).setView(
+      BUKIDNON_CENTER,
+      9,
+    );
+    state.map = map;
+    state.zoomControl = L.control.zoom({ position: 'topright' }).addTo(map);
+
+    const home = L.control({ position: 'topright' });
+    home.onAdd = () => {
+      const box = L.DomUtil.create('div', 'leaflet-bar');
+      box.innerHTML =
+        '<a href="#" role="button" id="map-home"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg></a>';
+      L.DomEvent.disableClickPropagation(box);
+      box.firstChild.addEventListener('click', (e) => {
+        e.preventDefault();
+        fitMap();
+      });
+      return box;
+    };
+    home.addTo(map);
+
+    state.cluster = L.markerClusterGroup({
+      chunkedLoading: false,
+      showCoverageOnHover: false,
+      maxClusterRadius: (z) => (z < 11 ? 64 : z < 13 ? 50 : 34),
+      iconCreateFunction: clusterIcon,
+    });
+    state.cluster.on('clustermouseover', (e) => {
+      e.layer.bindTooltip(clusterTip(e.layer), { direction: 'top', offset: [0, -18], className: 'ip-tooltip' }).openTooltip();
+    });
+    state.cluster.on('clustermouseout clusterclick', (e) => e.layer.unbindTooltip());
+    map.addLayer(state.cluster);
+
+    const markSelected = (on) => (e) => {
+      const el = e.popup._source && e.popup._source.getElement && e.popup._source.getElement();
+      if (el) el.classList.toggle('ip-marker-on', on);
+    };
+    map.on('popupopen', markSelected(true));
+    map.on('popupclose', markSelected(false));
+    map.on('moveend', renderInView);
+    map.on('dragstart zoomstart', () => (mapState.atFit = false));
+
+    wireWheel(map);
+
+    // Covers full screen, the filter panel opening and closing, and window resizes.
+    new ResizeObserver(() => {
+      if (state.view !== 'map') return;
+      map.invalidateSize({ animate: false });
+      if (mapState.atFit) fitMap();
+    }).observe($('ip-map'));
+
+    setBase(state.base);
+  }
+
+  // The map nearly fills the screen, so the wheel scrolls the page until the
+  // map is clicked or is in full screen. Otherwise nobody could scroll past it.
+  function wireWheel(map) {
+    const el = map.getContainer();
+    let timer;
+    const hideHint = () => ($('map-hint').hidden = true);
+    el.addEventListener('pointerdown', () => {
+      map.scrollWheelZoom.enable();
+      hideHint();
+    });
+    el.addEventListener('mouseleave', () => {
+      if (!isFull()) map.scrollWheelZoom.disable();
+    });
+    el.addEventListener(
+      'wheel',
+      () => {
+        if (map.scrollWheelZoom.enabled()) return;
+        $('map-hint').hidden = false;
+        clearTimeout(timer);
+        timer = setTimeout(hideHint, 1400);
+      },
+      { passive: true },
+    );
+  }
+
+  function setBase(base) {
+    state.base = base;
+    if (mapState.tiles) mapState.tiles.remove();
+    mapState.tiles =
+      base === 'satellite'
+        ? L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 18,
+            maxNativeZoom: 17,
+            attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
+          })
+        : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            // Muted so the pins are the strongest thing on the map.
+            className: 'ip-tiles-muted',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          });
+    mapState.tiles.addTo(state.map);
+  }
+
+  function fitMap() {
+    const bounds = state.cluster.getBounds();
+    if (!bounds.isValid()) return;
+    // Keep the pins clear of the open legend when the map is wide enough to spare the room.
+    const legend = $('legend');
+    const left = legend.open && state.map.getSize().x > 800 ? legend.offsetWidth + 24 : 24;
+    state.map.fitBounds(bounds, {
+      paddingTopLeft: [left, 28],
+      paddingBottomRight: [24, 16],
+      maxZoom: 14,
+      animate: false,
+    });
+    mapState.atFit = true;
   }
 
   function renderMap() {
     if (!state.map) initMap();
     // The container may have been hidden when Leaflet measured it.
-    state.map.invalidateSize();
-    state.cluster.clearLayers();
+    state.map.invalidateSize({ animate: false });
+    if (!$('legend-body').children.length) renderLegend(); // fitMap measures it
 
-    const markers = [];
+    if (mapState.dirty) {
+      state.cluster.clearLayers();
+      const markers = [];
+      for (const p of state.filtered) {
+        if (p.lat == null) continue;
+        const box = Math.max(24, pinSize(p.budget)); // never a click target under 24px
+        const icon = L.divIcon({ className: 'ip-marker', html: pinHtml(p), iconSize: [box, box] });
+        const m = L.marker([p.lat, p.lng], { icon, title: p.title, riseOnHover: true });
+        m.project = p;
+        markers.push(m.bindPopup(() => popupHtml(p), { maxWidth: 340, maxHeight: 360 }));
+      }
+      state.cluster.addLayers(markers);
+      mapState.dirty = false;
+
+      const view = state.map.getBounds();
+      if (markers.length && (mapState.wantFit || !markers.some((m) => view.contains(m.getLatLng())))) {
+        fitMap();
+        mapState.wantFit = false;
+      }
+    }
+    renderMapText();
+  }
+
+  // Everything on the map that has words in it, so a language switch can redo it alone.
+  function renderMapText() {
+    const label = (el, s) => {
+      el.title = s;
+      el.setAttribute('aria-label', s);
+    };
+    label(state.zoomControl._zoomInButton, t('ip-zoom-in', 'Zoom in'));
+    label(state.zoomControl._zoomOutButton, t('ip-zoom-out', 'Zoom out'));
+    label($('map-home'), t('ip-zoom-all', 'Show all matching projects'));
+    renderLegend();
+    renderInView();
+  }
+
+  function renderInView() {
+    const view = state.map.getBounds();
+    let n = 0;
+    let budget = 0;
     for (const p of state.filtered) {
-      if (p.lat == null) continue;
-      const icon = L.divIcon({
-        className: '',
-        html: `<div class="ip-pin" style="--c:${statusColor(p.status)}"></div>`,
-        iconSize: [14, 14],
-      });
-      markers.push(
-        L.marker([p.lat, p.lng], { icon, title: p.title }).bindPopup(() => popupHtml(p), { maxWidth: 320 }),
+      if (p.lat == null || !view.contains([p.lat, p.lng])) continue;
+      n++;
+      budget += p.budget || 0;
+    }
+    $('in-view').textContent = t('ip-in-view', '{n} projects in view · {budget}', { n: num(n), budget: pesoShort(budget) });
+  }
+
+  function renderLegend() {
+    const present = (key, order) => {
+      const has = new Set(state.all.map((p) => p[key]));
+      return order.filter((v) => has.has(v));
+    };
+    const pin = (color, inner, size, square) =>
+      `<i class="ip-pin${square ? ' ip-pin-square' : ''}" style="--c:${color};--s:${size}px">${inner}</i>`;
+    const row = (mark, text) => `<li>${mark}<span>${esc(text)}</span></li>`;
+    const group = (title, rows, cls = '') =>
+      `<p class="ip-label">${esc(title)}</p><ul class="${cls}">${rows.join('')}</ul>`;
+
+    const categories = present('category', CATEGORY_ORDER);
+    const byCategory = state.colorBy === 'category';
+    const short = pesoShort;
+    let html = '';
+    if (!byCategory) {
+      html += group(
+        t('ip-legend-color-status', 'Color: status'),
+        present('status', STATUS_ORDER).map((s) => row(pin(statusColor(s), '', 14, s === 'Terminated'), statusLabel(s))),
       );
     }
-    state.cluster.addLayers(markers);
+    html += group(
+      byCategory ? t('ip-legend-color-category', 'Color and icon: category') : t('ip-legend-icon', 'Icon: category'),
+      categories.map((c) => row(pin(byCategory ? categoryColor(c) : 'var(--ink-3)', glyph(c), 20), categoryLabel(c))),
+    );
+    html += group(t('ip-legend-size', 'Size: budget'), [
+      row(pin('var(--ink-3)', '', pinSize(0)), t('ip-legend-under', 'Under {n}', { n: short(SIZE_MID) })),
+      row(pin('var(--ink-3)', '', pinSize(SIZE_MID)), `${short(SIZE_MID)} – ${short(SIZE_BIG)}`),
+      row(pin('var(--ink-3)', '', pinSize(SIZE_BIG)), t('ip-legend-over', '{n} and up', { n: short(SIZE_BIG) })),
+    ], 'ip-legend-sizes');
+    html += `<p class="ip-legend-note">${esc(t('ip-legend-ring', 'A numbered circle is a group of projects. Its ring shows their mix.'))}</p>`;
+    $('legend-body').innerHTML = html;
+  }
 
-    if (markers.length) state.map.fitBounds(state.cluster.getBounds(), { padding: [24, 24], maxZoom: 13 });
+  // ---------- filter panel and full screen ----------
+
+  function renderFiltersToggle() {
+    const open = !$('explorer').classList.contains('is-nofilters');
+    const f = readFilters();
+    const boxes = $('f-status').querySelectorAll('input').length;
+    const active = [f.q, f.lgu, f.year, f.category, f.statuses.size !== boxes].filter(Boolean).length;
+    $('filters-toggle').setAttribute('aria-expanded', String(open));
+    $('filters-toggle-label').textContent =
+      (open ? t('ip-filters-hide', 'Hide filters') : t('ip-filters-show', 'Show filters')) +
+      (active ? ` (${t('ip-filters-active', '{n} active', { n: active })})` : '');
+  }
+
+  const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const isFull = () => $('explorer').classList.contains('is-full');
+
+  // Reflects the state on the page. With no Fullscreen API (iPhone), the
+  // is-full class alone pins the block over the whole window.
+  function markFull(on) {
+    $('explorer').classList.toggle('is-full', on);
+    document.documentElement.classList.toggle('ip-noscroll', on);
+    const b = $('fullscreen');
+    b.dataset.i18n = on ? 'ip-full-exit' : 'ip-full-open';
+    b.textContent = on ? t('ip-full-exit', 'Exit full screen') : t('ip-full-open', 'Open full screen');
+    if (state.map) state.map.scrollWheelZoom[on ? 'enable' : 'disable']();
+  }
+
+  async function toggleFull() {
+    if (isFull()) {
+      if (fullElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      markFull(false);
+      return;
+    }
+    const el = $('explorer');
+    const request = el.requestFullscreen || el.webkitRequestFullscreen;
+    markFull(true);
+    try {
+      if (request) await request.call(el);
+    } catch (e) {
+      /* refused (an iframe, say): the pinned layout still works */
+    }
   }
 
   function renderTable() {
@@ -298,19 +600,45 @@
   }
 
   function wire() {
-    $('f-search').addEventListener('input', debounce(() => apply(), 200));
-    for (const id of ['f-lgu', 'f-year', 'f-category', 'f-status']) $(id).addEventListener('change', () => apply());
+    $('f-search').addEventListener('input', debounce(() => apply({ fit: 'always' }), 200));
+    $('f-lgu').addEventListener('change', () => apply({ fit: 'always' }));
+    for (const id of ['f-year', 'f-category', 'f-status']) $(id).addEventListener('change', () => apply());
     $('f-reset').addEventListener('click', () => {
       $('f-search').value = '';
       $('f-lgu').value = $('f-year').value = $('f-category').value = '';
       for (const i of $('f-status').querySelectorAll('input')) i.checked = true;
-      apply();
+      apply({ fit: 'always' });
+    });
+
+    $('filters-toggle').addEventListener('click', () => {
+      $('explorer').classList.toggle('is-nofilters');
+      renderFiltersToggle();
+    });
+    const segment = (id, key, fn) =>
+      $(id).addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b || !state.map) return;
+        for (const other of $(id).children) other.setAttribute('aria-pressed', String(other === b));
+        fn(b.dataset[key]);
+      });
+    segment('color-by', 'color', (v) => {
+      state.colorBy = v;
+      mapState.dirty = true;
+      renderMap();
+    });
+    segment('basemap', 'base', setBase);
+    $('fullscreen').addEventListener('click', toggleFull);
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+      document.addEventListener(type, () => markFull(!!fullElement()));
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isFull() && !fullElement()) markFull(false);
     });
     for (const a of document.querySelectorAll('.ip-subnav a[data-view]')) {
       a.addEventListener('click', (e) => {
         e.preventDefault();
         setView(a.dataset.view);
-        const results = document.querySelector('.ip-layout');
+        const results = $('explorer');
         if (results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
     }
@@ -325,8 +653,9 @@
       i18n().onChange(() => {
         showToday();
         if (!state.all.length) return;
+        if (state.map) state.map.closePopup();
         buildFilters();
-        apply(true);
+        apply({ keepPage: true });
       });
     }
   }
@@ -339,7 +668,7 @@
       'No infrastructure projects synced yet. Data will appear here once the Bisto.ph sync runs.',
     );
     $('empty').hidden = false;
-    $('view-map').hidden = true;
+    $('view-map').hidden = $('toolbar').hidden = true;
     if (err) console.error('Failed to load projects:', err);
   }
 
@@ -348,6 +677,11 @@
     state.view = window.location.hash.slice(1) === 'table' ? 'table' : 'map';
     markView();
     wire();
+    // On a phone the filters would push the map off the first screen, and the legend would cover it.
+    const small = window.matchMedia('(max-width: 768px)').matches;
+    $('explorer').classList.toggle('is-nofilters', small);
+    $('legend').open = !small;
+    renderFiltersToggle();
     try {
       const res = await fetch(DATA_URL, { cache: 'no-cache' });
       if (!res.ok) throw new Error('HTTP ' + res.status);

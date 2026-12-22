@@ -105,8 +105,28 @@
           </div>
         </dl>
 
-        <div class="ip-layout">
-          <aside class="ip-filters" aria-label="Filters" data-i18n-aria="ip-filters">
+        <!-- The whole block goes full screen, so the filters stay usable there. -->
+        <div class="ip-layout" id="explorer">
+          <div class="ip-toolbar" id="toolbar">
+            <button type="button" class="ip-tool" id="filters-toggle" aria-expanded="true" aria-controls="filters">
+              <span id="filters-toggle-label">Hide filters</span>
+            </button>
+            <p class="ip-inview" id="in-view" data-map-only></p>
+            <div class="ip-toolbar-end" data-map-only>
+              <span class="ip-seg-label" id="color-by-label" data-i18n="ip-color-by">Color pins by</span>
+              <div class="ip-seg" role="group" aria-labelledby="color-by-label" id="color-by">
+                <button type="button" data-color="status" aria-pressed="true" data-i18n="ip-col-status">Status</button>
+                <button type="button" data-color="category" aria-pressed="false" data-i18n="ip-color-category">Category</button>
+              </div>
+              <div class="ip-seg" role="group" aria-label="Base map" data-i18n-aria="ip-basemap" id="basemap">
+                <button type="button" data-base="streets" aria-pressed="true" data-i18n="ip-base-streets">Streets</button>
+                <button type="button" data-base="satellite" aria-pressed="false" data-i18n="ip-base-satellite">Satellite</button>
+              </div>
+              <button type="button" class="ip-tool ip-tool-primary" id="fullscreen" data-i18n="ip-full-open">Open full screen</button>
+            </div>
+          </div>
+
+          <aside class="ip-filters" id="filters" aria-label="Filters" data-i18n-aria="ip-filters">
             <div class="ip-filter">
               <label for="f-search" data-i18n="ip-search">Search projects</label>
               <input id="f-search" type="search" placeholder="Name, contractor, contract ID…" data-i18n-placeholder="ip-search-ph" />
@@ -134,8 +154,14 @@
           </aside>
 
           <div class="ip-results">
-            <div id="view-map" class="ip-panel">
+            <div id="view-map" class="ip-panel ip-map-panel">
               <div id="ip-map" role="region" aria-label="Map of infrastructure projects" data-i18n-aria="ip-map-label"></div>
+              <details class="ip-legend" id="legend">
+                <summary data-i18n="ip-legend">Legend</summary>
+                <div id="legend-body"></div>
+              </details>
+              <p class="ip-map-msg" id="map-empty" role="status" hidden></p>
+              <p class="ip-map-msg ip-map-hint" id="map-hint" hidden data-i18n="ip-wheel-hint">Click the map first to zoom with the scroll wheel.</p>
             </div>
 
             <div id="view-table" class="ip-panel" hidden>
@@ -160,6 +186,7 @@
             <p class="ip-source">
               <span data-i18n="ip-source">Data sourced from Bisto.ph (DPWH projects via BetterGov.ph).</span>
               <span id="synced"></span>
+              <span id="unmapped"></span>
             </p>
           </div>
         </div>
