@@ -43,7 +43,7 @@ npm run serve   # http://localhost:8080 (python -m http.server)
 
 ## Data attribution
 
-Project data comes from DPWH through [BetterGov.ph](https://bettergov.ph) / [Bisto.ph](https://bisto.ph). Map tiles are © OpenStreetMap contributors.
+Project data comes from DPWH through [BetterGov.ph](https://bettergov.ph) / [Bisto.ph](https://bisto.ph). Map tiles are © OpenStreetMap contributors, and satellite imagery is © Esri, Maxar and Earthstar Geographics.
 
 ## Design
 

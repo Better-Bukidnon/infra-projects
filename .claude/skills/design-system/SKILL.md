@@ -32,7 +32,8 @@ Nothing is vendored. You can edit every file.
 - Accent: `--accent #c2410c`, `--accent-deep #9a3412` (the subnav band and `theme-color`), `--accent-soft`
 - Status: `--ip-completed`, `--ip-ongoing`, `--ip-procurement`, `--ip-terminated`, `--ip-other`
 - Type: `--font-hero`, `--font-body`, `--font-mono`
-- Layout: `--page 1280px`, `--gutter` (32px, or 16px at 768px and below)
+- Category (map pins): `--ip-cat-roads`, `--ip-cat-bridges`, `--ip-cat-buildings`, `--ip-cat-water`, `--ip-cat-flood`. These and the status colors were checked for color-blind separation as sets, so re-check the set if you change one.
+- Layout: `--page 1800px`, `--gutter` (32px, or 16px at 768px and below)
 
 Never hard-code a color a token already covers. If the accent changes, also change it in `favicon.svg` and the `theme-color` meta.
 
@@ -42,6 +43,7 @@ Never hard-code a color a token already covers. If the accent changes, also chan
 - Page: `.ip-page` (the width container), `.ip-lede`, `.ip-stats` with `.ip-stat`, and `.ip-section-h`
 - Labels: `.ip-label` is for mono metadata only, never sentences
 - Controls: `.ip-btn`, `.ip-btn-primary`, `.ip-filter`, `.ip-pager`
+- Map: `.ip-toolbar`, `.ip-tool`, `.ip-seg` (a switch between options), `.ip-pin` (color is status or category, icon is category, size is budget; Terminated is square), `.ip-cluster` (its ring is the mix inside), `.ip-legend`. `#explorer` is the block that goes full screen (`.is-full`), filters included
 - Data: `.ip-table`, `.ip-badge` (a status dot and its label, colored with `--c`), and `.ip-sub`
 
 Corners are square. Separate sections with rules (`1px solid var(--ink)` on top) instead of cards or shadows.

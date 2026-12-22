@@ -30,9 +30,16 @@
   /* Project status */
   --ip-completed: #2f7d4f;
   --ip-ongoing: #1d5fd1;
-  --ip-procurement: #7a4fbf;
+  --ip-procurement: #b07a00;
   --ip-terminated: #b8341f;
   --ip-other: #6f6a60;
+
+  /* Project category. Checked for color-blind separation as a set; re-check if one changes. */
+  --ip-cat-roads: #c2410c;
+  --ip-cat-bridges: #1d5fd1;
+  --ip-cat-buildings: #b98900;
+  --ip-cat-water: #0a9488;
+  --ip-cat-flood: #9a2f8f;
 
   /* Type roles */
   --font-hero: 'Figtree', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -40,8 +47,12 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /* Layout */
-  --page: 1280px;
+  --page: 1800px; /* wide, for the map; text blocks set their own max-width */
   --gutter: 32px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 * {
@@ -288,30 +299,30 @@ h3 {
 
 .ip-main {
   flex: 1;
-  padding-top: 32px;
+  padding-top: 22px;
   padding-bottom: 72px;
 }
 .ip-page-head {
   max-width: 860px;
-  margin-bottom: 24px;
+  margin-bottom: 18px;
 }
 .ip-lede {
   margin: 0;
-  font-size: 17px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.5;
   color: var(--ink-2);
 }
 
 .ip-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0 0 32px;
+  margin: 0 0 20px;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--rule);
 }
 .ip-stats > div {
   min-width: 0;
-  padding: 16px 20px 18px;
+  padding: 10px 20px 12px;
   border-right: 1px solid var(--rule);
 }
 .ip-stats > div:first-child {
@@ -321,9 +332,9 @@ h3 {
   border-right: 0;
 }
 .ip-stat {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-family: var(--font-hero);
-  font-size: 34px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -338,9 +349,125 @@ h3 {
 
 .ip-layout {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 28px;
+  grid-template-columns: 250px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 24px;
   align-items: start;
+  background: var(--paper);
+}
+.ip-layout.is-nofilters {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ip-layout.is-nofilters .ip-filters {
+  display: none;
+}
+
+/* ---------- Toolbar ---------- */
+
+.ip-toolbar {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--ink);
+}
+.ip-toolbar-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.ip-inview {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.ip-tool,
+.ip-seg button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-family: var(--font-hero);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+.ip-tool:hover,
+.ip-seg button:hover {
+  background: var(--paper-2);
+}
+.ip-tool-primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.ip-tool-primary:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+.ip-seg {
+  display: inline-flex;
+}
+.ip-seg-label {
+  align-self: center;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.ip-seg button {
+  border-color: var(--rule);
+}
+.ip-seg button + button {
+  margin-left: -1px;
+}
+.ip-seg button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* ---------- Full screen ---------- */
+
+.ip-noscroll {
+  overflow: hidden;
+}
+.ip-layout.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  width: 100%;
+  height: 100%;
+  padding: 0 16px 8px;
+  align-items: stretch;
+}
+.is-full .ip-toolbar {
+  border-top: 0;
+}
+.is-full .ip-filters {
+  position: static;
+  min-height: 0;
+  padding-bottom: 12px;
+  overflow-y: auto;
+}
+.is-full .ip-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.is-full .ip-map-panel {
+  flex: 1;
+  min-height: 0;
+}
+.is-full #ip-map {
+  height: 100%;
+  min-height: 0;
+}
+.is-full .ip-source {
+  margin-top: 6px;
 }
 
 /* ---------- Filters ---------- */
@@ -350,7 +477,7 @@ h3 {
   top: 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--ink);
 }
@@ -454,8 +581,14 @@ h3 {
   border-bottom: 1px solid var(--rule);
 }
 
+.ip-map-panel {
+  position: relative;
+  isolation: isolate;
+}
 #ip-map {
-  height: 640px;
+  /* Fills the window once scrolled to, less the toolbar and source line */
+  height: calc(100svh - 104px);
+  min-height: 560px;
   background: var(--paper-3);
   /* Keep Leaflet's z-indexes (up to 1000) inside the panel */
   isolation: isolate;
@@ -522,7 +655,7 @@ h3 {
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  color: var(--c);
+  color: var(--ink-2);
 }
 .ip-badge::before {
   content: '';
@@ -647,15 +780,64 @@ h3 {
 
 /* ---------- Map markers and popups ---------- */
 
+.ip-tiles-muted {
+  filter: grayscale(0.8) contrast(0.88) brightness(1.06);
+}
+
+.ip-marker {
+  display: grid;
+  place-items: center;
+}
 .ip-pin {
-  width: 14px;
-  height: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--s);
+  height: var(--s);
   background: var(--c);
   border: 2px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
 }
+.ip-pin-square {
+  border-radius: 0;
+}
+.ip-pin svg {
+  width: 74%;
+  height: 74%;
+}
+.ip-pin path,
+#map-home path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ip-marker:hover .ip-pin,
+.ip-marker:focus-visible .ip-pin {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.ip-marker-on .ip-pin {
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px #fff;
+}
+
+/* A donut: the ring is the status or category mix of the projects inside. */
 .ip-cluster {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  background: var(--ring);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px rgba(0, 0, 0, 0.3);
+}
+.ip-cluster span {
   display: grid;
   place-items: center;
   width: 100%;
@@ -663,11 +845,149 @@ h3 {
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 500;
+  color: var(--ink);
+  background: #fff;
+  border-radius: 50%;
+}
+.ip-marker:hover .ip-cluster,
+.ip-marker:focus-visible .ip-cluster {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--ink);
+}
+
+.leaflet-tooltip.ip-tooltip {
+  padding: 8px 10px;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+.ip-tip {
+  display: grid;
+  gap: 3px;
+  font-size: 12.5px;
+}
+.ip-tip span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ip-tip b {
+  margin-left: auto;
+  padding-left: 14px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+/* Leaflet's own controls and popups, squared off like the rest of the site */
+.leaflet-touch .leaflet-bar,
+.leaflet-bar {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+}
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--ink);
+  border-radius: 0 !important;
+}
+#map-home svg {
+  width: 16px;
+  height: 16px;
+}
+#map-home path {
+  stroke: var(--ink);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: 0;
+}
+
+.ip-legend {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 1;
+  max-width: min(250px, calc(100% - 20px));
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+}
+.ip-legend summary {
+  padding: 7px 12px;
+  font-family: var(--font-hero);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#legend-body {
+  padding: 0 12px 10px;
+  font-size: 12.5px;
+}
+#legend-body .ip-label {
+  margin: 8px 0 5px;
+  letter-spacing: 0.08em;
+}
+.ip-legend ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ip-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ip-legend li .ip-pin {
+  border-width: 1px;
+}
+.ip-legend-sizes .ip-pin {
+  margin: 0 calc((34px - var(--s)) / 2);
+}
+.ip-legend-note {
+  margin: 10px 0 0;
+  padding-top: 8px;
+  line-height: 1.4;
+  color: var(--ink-3);
+  border-top: 1px solid var(--rule-soft);
+}
+
+.ip-map-msg {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 12px 18px;
+  font-weight: 600;
+  text-align: center;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  transform: translate(-50%, -50%);
+}
+.ip-map-hint {
   color: #fff;
   background: var(--ink);
-  border: 3px solid rgba(255, 255, 255, 0.85);
-  border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
+.ip-progress {
+  height: 6px;
+  margin-top: 8px;
+  background: var(--paper-3);
+}
+.ip-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ip-ongoing);
 }
 .ip-popup h3 {
   margin: 0 0 4px;
@@ -697,7 +1017,8 @@ h3 {
 
 @media (max-width: 1024px) {
   .ip-layout {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 210px minmax(0, 1fr);
+    column-gap: 18px;
   }
   .ip-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -743,17 +1064,39 @@ h3 {
     font-size: 24px;
   }
   .ip-stat {
-    font-size: 26px;
+    font-size: 22px;
   }
   .ip-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .ip-filters {
     position: static;
+    padding-bottom: 18px;
   }
+  .ip-toolbar-end {
+    width: 100%;
+    margin-left: 0;
+  }
+  .ip-seg-label {
+    width: 100%;
+  }
+  .ip-toolbar-end .ip-tool {
+    flex: 1;
+  }
+  /* Leaves a strip of page to scroll by */
   #ip-map {
-    height: 65vh;
-    min-height: 360px;
+    height: 72svh;
+    min-height: 380px;
+  }
+  .ip-layout.is-full {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    padding: 0 10px 6px;
+  }
+  .ip-layout.is-full.is-nofilters {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .is-full .ip-filters {
+    max-height: 45svh;
   }
   .ip-table th:nth-child(3),
   .ip-table td:nth-child(3) {
