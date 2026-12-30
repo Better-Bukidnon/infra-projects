@@ -4,11 +4,11 @@ A static map and table of DPWH infrastructure projects in Bukidnon, sourced from
 
 ## Layout
 
-- `scripts/sync.mjs`: API → `data/projects.json`. All data cleanup happens here: LGU extraction, category mapping, the geotag bounding box, and contractor names. It has no dependencies.
+- `scripts/sync.mjs`: API → `data/projects.json`. All data cleanup happens here: LGU extraction, category mapping, the geotag bounding box, the "Worth checking" flags, and contractor names (`contractor` as published, `contractors` the cleaned joint venture partners, `revokedContractors` those marked revoked). It has no dependencies.
 - `scripts/build.mjs`: copies `index.html`, `assets/` and `data/` into `dist/` and writes `_headers`.
-- `index.html`: the whole site. It has its own masthead, a subnav (Map, Table, About the data), a KPI row, the map and table, and a footer. Plain HTML, CSS and JS, with no build step. Leaflet 1.9.4 and markercluster 1.5.3 load from unpkg. Fonts (Figtree, Inter, JetBrains Mono) load from Google Fonts.
+- `index.html`: the whole site. It has its own masthead, a subnav (Map, Table, Stats, About the data), a KPI row, the map, table and stats, and a footer. Plain HTML, CSS and JS, with no build step. Leaflet 1.9.4 and markercluster 1.5.3 load from unpkg. Fonts (Figtree, Inter, JetBrains Mono) load from Google Fonts.
 - `assets/css/infra-projects.css`: the tokens and every style.
-- `assets/js/infra-projects.js`: the map, table and filters.
+- `assets/js/infra-projects.js`: the map, table, stats and filters.
 - `assets/js/infra-projects-i18n.js`: the `ip-*` strings in en, fil and ceb, plus the language switcher (`window.IPI18N`).
 - `assets/images/favicon.svg`
 - `wrangler.jsonc`: Cloudflare Workers static-assets deploy of `dist/`.
@@ -21,6 +21,7 @@ A static map and table of DPWH infrastructure projects in Bukidnon, sourced from
 - The page must not call the API directly. Requests take 7–9s each.
 - Keep Bisto.ph attribution and the "Last synced" line visible.
 - Keep the site's own identity: the budget portal's type roles and layout family, with this site's accent. It credits "Better Bukidnon" and links to betterbukidnon.org and the budget portal. Don't bring back the main site's header, nav or footer. Prefix classes with `ip-`. Every visible string needs an `ip-*` key in en, fil and ceb. See the `design-system` skill.
+- "Worth checking" flags name real contractors. State only the specific fact in the source data, never call a project questionable or suggest wrongdoing, and keep the "not proof of wrongdoing" note. If a rule changes in `scripts/sync.mjs`, change its text under "About the data" too.
 - `assets/js/infra-projects.js` has a helper called `placeOf()`. Don't name a top-level helper `location`, because it shadows `window.location`.
 - The repo is public at github.com/Better-Bukidnon/infra-projects (`origin`). Push only when asked. Commits and PRs carry no Claude attribution lines.
 

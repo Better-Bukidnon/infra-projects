@@ -29,7 +29,21 @@ npm run serve   # http://localhost:8080 (python -m http.server)
 | Categories mix clean values with raw strings ("GAA 2025 SSP", "Roads: Construction - PCCP") | Map them to 6 categories. The original is kept in `categoryRaw`. |
 | A few geotags fall outside the province | Drop coordinates outside a Bukidnon bounding box (`badGeotag: true`). The project still shows in the table. |
 | Contractor names end with an internal ID, e.g. `(36070)` | Strip the trailing ID. |
+| One contractor string can hold joint venture partners (`A (44372) / B`), former names and a `[REVOKED]` marker | List the cleaned partner names in `contractors`, and those marked revoked in `revokedContractors`. `contractor` stays as published. |
 | `infraYear` and `sort` query params are ignored by the API | Filter and sort on our side. |
+
+## "Worth checking" flags
+
+The sync also saves a `flags` list with each project, for example `"flags":["revoked","terminated"]`. Most lists are empty. A flag states a fact from the source data and is not proof of wrongdoing.
+
+| Code | Rule |
+| --- | --- |
+| `revoked` | `[REVOKED]` appears in the contractor's name |
+| `terminated` | Status is Terminated |
+| `slow` | On-Going, started more than a year ago, and under 50% complete |
+| `procurement` | For Procurement, and the infrastructure year is at least 2 years before the current year |
+
+The rules use the date in the Philippines at sync time, so `slow` can change on any day and `procurement` jumps every January 1. The page turns the codes into translated reasons.
 
 ## API notes
 
@@ -57,7 +71,7 @@ The masthead credits Bisto.ph. The top bar links to betterbukidnon.org and the b
 | | Files |
 | --- | --- |
 | Tokens and styles | `assets/css/infra-projects.css` |
-| Map, table and filters | `assets/js/infra-projects.js` |
+| Map, table, stats and filters | `assets/js/infra-projects.js` |
 | Strings (EN/FIL/CEB) and the language switcher | `assets/js/infra-projects-i18n.js` |
 
 `.claude/skills/design-system/SKILL.md` has the tokens, components and rules.

@@ -73,6 +73,68 @@ function inBukidnon(lat, lng) {
   );
 }
 
+// Published contractor strings look like:
+//   "A (44372) / B (6506)"      a joint venture, partners split by " / "
+//   "X (FORMERLY: Y) (15759)"   Y can hold parentheses or be cut off, as in "(FORMERLY: PERSAN CONST. (2852)"
+//   "X ([REVOKED] 39196)"       the license is marked as revoked
+const LICENSE_AT_END = /\s*\(\s*(?:\[[^\]]*\]\s*)?\d+\s*\)\s*$/;
+
+function splitPartners(raw) {
+  const parts = [];
+  let from = 0;
+  for (const { index } of raw.matchAll(/ \/ /g)) {
+    const part = raw.slice(from, index);
+    // A " / " inside an open parenthesis is part of a former name, unless a
+    // license number just before it shows that this partner is complete.
+    const open = part.split('(').length > part.split(')').length;
+    if (open && !LICENSE_AT_END.test(part)) continue;
+    parts.push(part);
+    from = index + 3;
+  }
+  return [...parts, raw.slice(from)];
+}
+
+// Partner names without license numbers, former names or markers, and which of
+// them are marked as revoked. Similar-looking names are not merged.
+function parseContractors(raw) {
+  const names = new Set(); // a source row can list the same partner twice
+  const revoked = new Set();
+  for (const part of splitPartners(raw ?? '')) {
+    const name = part
+      .replace(/\s*\((?:FORMERLY\b|FOR:|\[REVOKED\]).*$/i, '')
+      .replace(LICENSE_AT_END, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!name) continue;
+    names.add(name);
+    if (/\[REVOKED\]/i.test(part)) revoked.add(name);
+  }
+  return { contractors: [...names], revokedContractors: [...revoked] };
+}
+
+// "Worth checking" flags: codes for facts in the source data, never a judgment.
+// The page turns each code into a reason, and explains the rules under "About
+// the data", so change both together. `today` is the sync date (YYYY-MM-DD).
+const FLAG_CODES = ['revoked', 'terminated', 'slow', 'procurement'];
+
+function flagsOf(p, today) {
+  const syncYear = Number(today.slice(0, 4));
+  const yearAgo = syncYear - 1 + today.slice(4);
+  const hits = {
+    revoked: p.revokedContractors.length > 0,
+    terminated: p.status === 'Terminated',
+    // Started more than a year ago, so a start exactly one year ago doesn't count.
+    slow:
+      p.status === 'On-Going' && /^\d{4}-\d{2}-\d{2}/.test(p.startDate ?? '') && p.startDate.slice(0, 10) < yearAgo &&
+      p.progress != null && p.progress < 50,
+    procurement: p.status === 'For Procurement' && p.year != null && p.year <= syncYear - 2,
+  };
+  return FLAG_CODES.filter((code) => hits[code]);
+}
+
+// The date in the Philippines (UTC+8, no daylight saving time).
+const dateInManila = (date) => new Date(date.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+
 async function fetchPage(page, attempt = 1) {
   const url = `${API}?page=${page}&limit=${PAGE_SIZE}&province=${encodeURIComponent(PROVINCE)}`;
   try {
@@ -105,6 +167,7 @@ function normalize(p) {
     budget: p.budget ?? null,
     amountPaid: p.amountPaid ?? null,
     contractor: p.contractor?.replace(/\s*\(\d+\)\s*$/, '').trim() || null,
+    ...parseContractors(p.contractor), // `contractor` stays as published, for display
     office: p.location?.province ?? null, // e.g. "Bukidnon 2nd DEO"
     lgu: findLgu(p.description),
     year: p.infraYear ? Number(p.infraYear) : null,
@@ -132,9 +195,12 @@ async function main() {
   }
 
   const seen = new Set();
+  const syncedAt = new Date();
+  const today = dateInManila(syncedAt);
   const projects = rows
     .filter((p) => p.contractId && !seen.has(p.contractId) && seen.add(p.contractId))
     .map(normalize)
+    .map((p) => ({ ...p, flags: flagsOf(p, today) }))
     .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (b.budget ?? 0) - (a.budget ?? 0));
 
   if (projects.length < totalCount * 0.95) {
@@ -144,7 +210,7 @@ async function main() {
   const out = {
     source: 'https://bisto.ph',
     api: `${API}?province=${PROVINCE}`,
-    lastSyncedAt: new Date().toISOString(),
+    lastSyncedAt: syncedAt.toISOString(),
     count: projects.length,
     mapped: projects.filter((p) => p.lat != null).length,
     projects,
@@ -163,6 +229,8 @@ async function main() {
     `${projects.filter((p) => p.badGeotag).length} bad geotags, ` +
     `${projects.filter((p) => !p.lgu).length} without LGU) in ${secs}s`,
   );
+  const flagged = FLAG_CODES.map((code) => `${code} ${projects.filter((p) => p.flags.includes(code)).length}`);
+  console.log(`worth checking: ${projects.filter((p) => p.flags.length).length} (${flagged.join(', ')})`);
 }
 
 main().catch((err) => {
