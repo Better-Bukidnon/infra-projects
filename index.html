@@ -122,7 +122,13 @@
                 <button type="button" data-base="streets" aria-pressed="true" data-i18n="ip-base-streets">Streets</button>
                 <button type="button" data-base="satellite" aria-pressed="false" data-i18n="ip-base-satellite">Satellite</button>
               </div>
-              <button type="button" class="ip-tool ip-tool-primary" id="fullscreen" data-i18n="ip-full-open">Open full screen</button>
+              <button type="button" class="ip-tool ip-tool-primary" id="fullscreen">
+                <span id="fullscreen-label" data-i18n="ip-full-open">Open full screen</span>
+                <!-- Shown instead of the label in full screen on phones -->
+                <span class="ip-full-short" aria-hidden="true"
+                  ><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" /></svg><span data-i18n="ip-full-exit-short">Exit</span></span
+                >
+              </button>
             </div>
           </div>
 
@@ -131,33 +137,43 @@
               <label for="f-search" data-i18n="ip-search">Search projects</label>
               <input id="f-search" type="search" placeholder="Name, contractor, contract ID…" data-i18n-placeholder="ip-search-ph" />
             </div>
-            <div class="ip-filter">
-              <label for="f-lgu" data-i18n="ip-lgu">City / Municipality</label>
-              <select id="f-lgu"><option value="" data-i18n="ip-lgu-all">All of Bukidnon</option></select>
+            <!-- Phones only: there the search box always shows and this opens the rest. -->
+            <button type="button" class="ip-btn ip-filters-more" id="filters-more" aria-expanded="false" aria-controls="filters-rest">Show more filters</button>
+            <div class="ip-filters-rest" id="filters-rest">
+              <div class="ip-filter">
+                <label for="f-lgu" data-i18n="ip-lgu">City / Municipality</label>
+                <select id="f-lgu"><option value="" data-i18n="ip-lgu-all">All of Bukidnon</option></select>
+              </div>
+              <div class="ip-filter">
+                <label for="f-year" data-i18n="ip-year">Infrastructure year</label>
+                <select id="f-year"><option value="" data-i18n="ip-year-all">All years</option></select>
+              </div>
+              <div class="ip-filter">
+                <label for="f-category" data-i18n="ip-category">Project category</label>
+                <select id="f-category"><option value="" data-i18n="ip-category-all">All categories</option></select>
+              </div>
+              <fieldset class="ip-filter">
+                <legend data-i18n="ip-status">Project status</legend>
+                <div id="f-status"></div>
+              </fieldset>
+              <button type="button" id="f-reset" class="ip-btn" data-i18n="ip-reset">Reset filters</button>
+              <a class="ip-btn ip-btn-primary" href="https://bisto.ph" target="_blank" rel="noopener noreferrer"
+                ><span data-i18n="ip-report">Report or monitor a project on Bisto.ph</span> <span aria-hidden="true">↗</span></a
+              >
             </div>
-            <div class="ip-filter">
-              <label for="f-year" data-i18n="ip-year">Infrastructure year</label>
-              <select id="f-year"><option value="" data-i18n="ip-year-all">All years</option></select>
-            </div>
-            <div class="ip-filter">
-              <label for="f-category" data-i18n="ip-category">Project category</label>
-              <select id="f-category"><option value="" data-i18n="ip-category-all">All categories</option></select>
-            </div>
-            <fieldset class="ip-filter">
-              <legend data-i18n="ip-status">Project status</legend>
-              <div id="f-status"></div>
-            </fieldset>
-            <button type="button" id="f-reset" class="ip-btn" data-i18n="ip-reset">Reset filters</button>
-            <a class="ip-btn ip-btn-primary" href="https://bisto.ph" target="_blank" rel="noopener noreferrer"
-              ><span data-i18n="ip-report">Report or monitor a project on Bisto.ph</span> <span aria-hidden="true">↗</span></a
-            >
           </aside>
 
           <div class="ip-results">
             <div id="view-map" class="ip-panel ip-map-panel">
               <div id="ip-map" role="region" aria-label="Map of infrastructure projects" data-i18n-aria="ip-map-label"></div>
               <details class="ip-legend" id="legend">
-                <summary data-i18n="ip-legend">Legend</summary>
+                <summary>
+                  <span data-i18n="ip-legend">Legend</span>
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path class="ip-legend-open" d="M3 10.5l5-5 5 5" />
+                    <path class="ip-legend-close" d="M3 3l10 10M13 3L3 13" />
+                  </svg>
+                </summary>
                 <div id="legend-body"></div>
               </details>
               <p class="ip-map-msg" id="map-empty" role="status" hidden></p>
