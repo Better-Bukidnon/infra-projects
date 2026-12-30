@@ -127,7 +127,7 @@ function flagsOf(p, today) {
     slow:
       p.status === 'On-Going' && /^\d{4}-\d{2}-\d{2}/.test(p.startDate ?? '') && p.startDate.slice(0, 10) < yearAgo &&
       p.progress != null && p.progress < 50,
-    procurement: p.status === 'For Procurement' && p.year != null && p.year <= syncYear - 2,
+    procurement: p.status === 'For Procurement' && p.year != null && p.year <= syncYear - 3,
   };
   return FLAG_CODES.filter((code) => hits[code]);
 }
