@@ -17,6 +17,7 @@ description: Refresh data/projects.json from the BetterGov DPWH API (the data be
 3. Sanity-check before committing:
    - The count shouldn't drop by more than a few percent from step 1. A big drop usually means an API change, not removed projects. Stop and report it.
    - Run the `audit-data` skill if `bad geotags` or `without LGU` in the sync output jumped compared with the last run.
+   - Compare the `worth checking` counts with the last run. `procurement` jumps every January 1, because its rule counts years. Explain any other big change before committing.
    - Look at the size of the diff: `git diff --stat -- data/projects.json`.
 4. Commit only `data/projects.json`, with the message `Sync Bisto.ph projects (<count> projects)`. Only commit when the user asked for it.
 

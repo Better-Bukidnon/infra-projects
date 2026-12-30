@@ -46,6 +46,7 @@ Never hard-code a color a token already covers. If the accent changes, also chan
 - Map: `.ip-toolbar`, `.ip-tool`, `.ip-seg` (a switch between options), `.ip-pin` (color is status or category, icon is category, size is budget; Terminated is square), `.ip-cluster` (its ring is the mix inside), `.ip-legend`. `#explorer` is the block that goes full screen (`.is-full`), filters included. On phones the map fills the screen there and the controls float over it
 - Filters: `#filters-rest` holds every filter except the search. Phones hide it behind `.ip-filters-more`, whose count (`more` in `renderFiltersToggle()`) must include any filter you add there
 - Data: `.ip-table`, `.ip-badge` (a status dot and its label, colored with `--c`), and `.ip-sub`
+- Worth checking: `.ip-flag` (the black flag mark, on a pin's corner and beside the reasons; its shape carries the meaning, not its color), `.ip-flags` (the reasons, in the popup and table), `.ip-flag-note`, and `.ip-about-flags` (the rules)
 - Stats: `.ip-stats-view`, `.ip-stats-table`, `.ip-breakdowns`, and `.ip-pick` (a contractor name that sets the contractor filter). `.ip-picked` is the bar above every view that names that filter and clears it. Don't confuse these with `.ip-stats`, the KPI row
 
 Corners are square. Separate sections with rules (`1px solid var(--ink)` on top) instead of cards or shadows.

@@ -825,6 +825,84 @@ h3 {
   font-size: 17px;
 }
 
+/* ---------- Worth checking ---------- */
+
+/* Black and white with its own shape, so it reads on every pin color. */
+.ip-flag {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+  border: 1px solid #fff;
+}
+.ip-flag svg {
+  width: 12px;
+  height: 12px;
+}
+.ip-flag path {
+  fill: #fff;
+  stroke: #fff;
+  stroke-width: 1.8;
+}
+.ip-pin .ip-flag {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+}
+.ip-legend .ip-flag {
+  right: -4px;
+}
+.ip-flags {
+  margin-top: 8px;
+  padding-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  border-left: 2px solid var(--ink);
+}
+.ip-flags strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ip-flags ul {
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ip-flag-note {
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  background: var(--paper-2);
+  border-top: 1px solid var(--ink);
+}
+.leaflet-popup-content .ip-popup-note {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+}
+.ip-popup-note a {
+  display: block;
+  margin-top: 4px;
+}
+.ip-about-flags {
+  max-width: 760px;
+  margin-top: 28px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.ip-about-flags p,
+.ip-about-flags dd {
+  margin: 0;
+}
+.ip-about-flags dt {
+  margin-top: 12px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 /* ---------- About ---------- */
 
 .ip-about {
@@ -903,6 +981,7 @@ h3 {
   place-items: center;
 }
 .ip-pin {
+  position: relative; /* holds the "Worth checking" flag */
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1035,6 +1114,7 @@ h3 {
   /* Stays in reach when a long legend scrolls */
   position: sticky;
   top: 0;
+  z-index: 1; /* above the pins, which are positioned */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1128,6 +1208,7 @@ h3 {
   margin: 0 0 4px;
   font-size: 15px;
   line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 .ip-popup dl {
   display: grid;
@@ -1247,6 +1328,10 @@ h3 {
     height: 72svh;
     min-height: 380px;
   }
+  /* The map is 32px narrower than the screen, and a popup adds 46px of margins */
+  .leaflet-popup-content {
+    max-width: calc(100vw - 92px);
+  }
   /* Full screen: the map takes the whole screen and the controls float over it. */
   .ip-layout.is-full {
     --top: max(8px, env(safe-area-inset-top));
@@ -1270,6 +1355,7 @@ h3 {
   }
   /* Below the map, clear of the floating controls */
   .is-full .ip-picked,
+  .is-full .ip-flag-note,
   .is-full .ip-source {
     order: 1;
   }
