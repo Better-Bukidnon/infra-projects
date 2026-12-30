@@ -410,6 +410,18 @@ h3 {
   background: var(--accent-deep);
   border-color: var(--accent-deep);
 }
+.ip-full-short {
+  display: none;
+}
+.ip-full-short svg,
+.ip-legend summary svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 .ip-seg {
   display: inline-flex;
 }
@@ -472,12 +484,18 @@ h3 {
 
 /* ---------- Filters ---------- */
 
-.ip-filters {
-  position: sticky;
-  top: 16px;
+.ip-filters,
+.ip-filters-rest {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+.ip-btn.ip-filters-more {
+  display: none;
+}
+.ip-filters {
+  position: sticky;
+  top: 16px;
   padding-top: 14px;
   border-top: 1px solid var(--ink);
 }
@@ -1014,11 +1032,32 @@ h3 {
   border: 1px solid var(--ink);
 }
 .ip-legend summary {
+  /* Stays in reach when a long legend scrolls */
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   padding: 7px 12px;
+  background: var(--paper);
   font-family: var(--font-hero);
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
+}
+.ip-legend summary::-webkit-details-marker {
+  display: none;
+}
+.ip-legend summary:hover {
+  background: var(--paper-2);
+}
+.ip-legend summary:focus-visible {
+  outline-offset: -2px;
+}
+.ip-legend[open] .ip-legend-open,
+.ip-legend:not([open]) .ip-legend-close {
+  display: none;
 }
 #legend-body {
   padding: 0 12px 10px;
@@ -1169,6 +1208,30 @@ h3 {
     position: static;
     padding-bottom: 18px;
   }
+  /* The search box always shows; "Show more filters" opens the rest. */
+  .ip-layout.is-nofilters .ip-filters {
+    display: flex;
+  }
+  .is-nofilters .ip-filters-rest,
+  #filters-toggle {
+    display: none;
+  }
+  .ip-btn.ip-filters-more {
+    display: inline-flex;
+    min-height: 44px;
+  }
+  .ip-filter input[type='search'],
+  .ip-filter select {
+    min-height: 44px;
+    font-size: 16px; /* iPhones zoom the page in on smaller fields */
+  }
+  .ip-legend summary {
+    min-height: 44px;
+  }
+  /* The table view leaves nothing in the toolbar */
+  .ip-toolbar:has(> .ip-inview[hidden]) {
+    display: none;
+  }
   .ip-toolbar-end {
     width: 100%;
     margin-left: 0;
@@ -1184,15 +1247,119 @@ h3 {
     height: 72svh;
     min-height: 380px;
   }
+  /* Full screen: the map takes the whole screen and the controls float over it. */
   .ip-layout.is-full {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    padding: 0 10px 6px;
+    --top: max(8px, env(safe-area-inset-top));
+    --side: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
+    grid-template-rows: auto auto;
+    align-content: start;
+    padding: 0;
   }
-  .ip-layout.is-full.is-nofilters {
-    grid-template-rows: auto minmax(0, 1fr);
+  .is-full .ip-results {
+    position: absolute;
+    inset: 0;
+  }
+  .is-full .ip-map-panel {
+    border: 0;
+  }
+  .is-full .ip-source {
+    margin: 0;
+    padding: 4px var(--side) max(4px, env(safe-area-inset-bottom));
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  /* Below the map, clear of the floating controls */
+  .is-full .ip-picked,
+  .is-full .ip-source {
+    order: 1;
+  }
+  .is-full #unmapped {
+    display: none;
   }
   .is-full .ip-filters {
-    max-height: 45svh;
+    z-index: 1;
+    grid-row: 1;
+    gap: 8px;
+    max-height: 55svh;
+    padding: var(--top) var(--side) 10px;
+    overflow: visible;
+    border-top: 0;
+  }
+  .is-full:not(.is-nofilters) .ip-filters,
+  .is-full:not(.is-nofilters) .ip-toolbar {
+    background: var(--paper);
+    border-bottom: 1px solid var(--ink);
+  }
+  .is-full .ip-filters > .ip-filter {
+    margin-right: 116px; /* the exit button */
+  }
+  .is-full .ip-filters > .ip-filter label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .is-full #f-search {
+    border-color: var(--ink);
+  }
+  .is-full .ip-filters-more {
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
+  .is-full .ip-filters-rest {
+    min-height: 0;
+    padding-top: 6px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .is-full .ip-filters-rest > * {
+    flex-shrink: 0;
+  }
+  .is-full .ip-toolbar {
+    z-index: 2;
+    grid-row: 2;
+    padding: 8px var(--side);
+  }
+  .is-full.is-nofilters .ip-toolbar {
+    padding: 0;
+  }
+  .is-full.is-nofilters .ip-inview,
+  .is-full.is-nofilters .ip-seg,
+  .is-full.is-nofilters .ip-seg-label {
+    display: none;
+  }
+  /* Lets the map be dragged beside the floating buttons */
+  .is-full.is-nofilters .ip-filters {
+    pointer-events: none;
+  }
+  .is-full.is-nofilters .ip-filters > * {
+    pointer-events: auto;
+  }
+  .is-full #fullscreen {
+    position: absolute;
+    top: var(--top);
+    right: var(--side);
+    width: 108px;
+    height: 44px;
+  }
+  .is-full #fullscreen-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .is-full .ip-full-short {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .is-full .leaflet-top {
+    top: calc(var(--top) + 48px);
+  }
+  .is-full .ip-legend {
+    max-height: calc(100% - var(--top) - 120px);
   }
   #view-table th:nth-child(3),
   #view-table td:nth-child(3),
