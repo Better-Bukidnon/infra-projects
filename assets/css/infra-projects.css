@@ -711,6 +711,102 @@ h3 {
   color: var(--ink-3);
 }
 
+/* ---------- Stats and the contractor filter ---------- */
+
+.ip-results:focus,
+.ip-picked:focus {
+  outline: none; /* focused by script only, to keep the reading position */
+}
+.ip-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border-top: 1px solid var(--ink);
+}
+.ip-picked > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ip-stats-view {
+  padding-top: 14px;
+  border-top: 1px solid var(--ink);
+}
+.ip-stats-view .ip-section-h {
+  margin-bottom: 4px;
+}
+.ip-stats-note {
+  max-width: 760px;
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.ip-stats-note p {
+  margin: 8px 0 0;
+}
+.ip-stats-table td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  overflow-wrap: break-word;
+}
+.ip-stats-table th button {
+  min-height: 32px;
+  padding: 0;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+.ip-stats-table th[aria-sort] button {
+  text-decoration: none;
+}
+.ip-stats-table th[aria-sort] button::after {
+  content: ' ↓';
+}
+.ip-pick {
+  min-height: 24px;
+  padding: 0;
+  font-weight: 600;
+  text-align: left;
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+}
+.ip-pick:hover {
+  color: var(--accent-deep);
+}
+.ip-phone-only {
+  display: none;
+}
+#contractors-more {
+  margin-top: 12px;
+}
+.ip-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto auto 1fr;
+  gap: 32px 40px;
+  align-items: start;
+  margin-top: 32px;
+}
+.ip-breakdowns > :first-child {
+  grid-row: span 3; /* the long city list, beside the three short tables */
+}
+.ip-stats-h {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+
 /* ---------- About ---------- */
 
 .ip-about {
@@ -1098,9 +1194,30 @@ h3 {
   .is-full .ip-filters {
     max-height: 45svh;
   }
-  .ip-table th:nth-child(3),
-  .ip-table td:nth-child(3) {
+  #view-table th:nth-child(3),
+  #view-table td:nth-child(3),
+  .ip-contractors th:nth-child(n + 4),
+  .ip-contractors td:nth-child(n + 4) {
     display: none;
+  }
+  .ip-phone-only {
+    display: block;
+  }
+  .ip-stats-table th,
+  .ip-stats-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .ip-stats-table th {
+    letter-spacing: 0.06em;
+    white-space: normal;
+  }
+  .ip-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .ip-breakdowns > :first-child {
+    grid-row: auto;
   }
   .ip-about-grid {
     grid-template-columns: 1fr;

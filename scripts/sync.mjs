@@ -73,6 +73,45 @@ function inBukidnon(lat, lng) {
   );
 }
 
+// Published contractor strings look like:
+//   "A (44372) / B (6506)"      a joint venture, partners split by " / "
+//   "X (FORMERLY: Y) (15759)"   Y can hold parentheses or be cut off, as in "(FORMERLY: PERSAN CONST. (2852)"
+//   "X ([REVOKED] 39196)"       the license is marked as revoked
+const LICENSE_AT_END = /\s*\(\s*(?:\[[^\]]*\]\s*)?\d+\s*\)\s*$/;
+
+function splitPartners(raw) {
+  const parts = [];
+  let from = 0;
+  for (const { index } of raw.matchAll(/ \/ /g)) {
+    const part = raw.slice(from, index);
+    // A " / " inside an open parenthesis is part of a former name, unless a
+    // license number just before it shows that this partner is complete.
+    const open = part.split('(').length > part.split(')').length;
+    if (open && !LICENSE_AT_END.test(part)) continue;
+    parts.push(part);
+    from = index + 3;
+  }
+  return [...parts, raw.slice(from)];
+}
+
+// Partner names without license numbers, former names or markers, and which of
+// them are marked as revoked. Similar-looking names are not merged.
+function parseContractors(raw) {
+  const names = new Set(); // a source row can list the same partner twice
+  const revoked = new Set();
+  for (const part of splitPartners(raw ?? '')) {
+    const name = part
+      .replace(/\s*\((?:FORMERLY\b|FOR:|\[REVOKED\]).*$/i, '')
+      .replace(LICENSE_AT_END, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!name) continue;
+    names.add(name);
+    if (/\[REVOKED\]/i.test(part)) revoked.add(name);
+  }
+  return { contractors: [...names], revokedContractors: [...revoked] };
+}
+
 async function fetchPage(page, attempt = 1) {
   const url = `${API}?page=${page}&limit=${PAGE_SIZE}&province=${encodeURIComponent(PROVINCE)}`;
   try {
@@ -105,6 +144,7 @@ function normalize(p) {
     budget: p.budget ?? null,
     amountPaid: p.amountPaid ?? null,
     contractor: p.contractor?.replace(/\s*\(\d+\)\s*$/, '').trim() || null,
+    ...parseContractors(p.contractor), // `contractor` stays as published, for display
     office: p.location?.province ?? null, // e.g. "Bukidnon 2nd DEO"
     lgu: findLgu(p.description),
     year: p.infraYear ? Number(p.infraYear) : null,
