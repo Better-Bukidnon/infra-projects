@@ -72,6 +72,7 @@
         <div class="ip-page ip-subnav-inner">
           <a href="#map" data-view="map" data-i18n="ip-view-map">Map</a>
           <a href="#table" data-view="table" data-i18n="ip-view-table">Table</a>
+          <a href="#stats" data-view="stats" data-i18n="ip-view-stats">Stats</a>
           <a href="#about" data-i18n="ip-nav-about">About the data</a>
         </div>
       </nav>
@@ -153,7 +154,11 @@
             >
           </aside>
 
-          <div class="ip-results">
+          <div class="ip-results" id="results" tabindex="-1">
+            <div class="ip-picked" id="picked" tabindex="-1" hidden>
+              <span><span data-i18n="ip-f-contractor">Contractor</span>: <strong id="picked-name"></strong></span>
+              <button type="button" class="ip-tool" id="picked-clear" data-i18n="ip-contractor-clear">Clear contractor</button>
+            </div>
             <div id="view-map" class="ip-panel ip-map-panel">
               <div id="ip-map" role="region" aria-label="Map of infrastructure projects" data-i18n-aria="ip-map-label"></div>
               <details class="ip-legend" id="legend">
@@ -180,6 +185,95 @@
                 </table>
               </div>
               <nav class="ip-pager" id="pager" aria-label="Pagination" data-i18n-aria="ip-pagination"></nav>
+            </div>
+
+            <div id="view-stats" class="ip-stats-view" hidden>
+              <section aria-labelledby="contractors-h">
+                <h2 class="ip-section-h" id="contractors-h">Most projects</h2>
+                <p class="ip-stats-note" data-i18n="ip-stats-follow">
+                  Contractors of the projects that match the current filters. Select a contractor to see their projects.
+                </p>
+                <table class="ip-table ip-stats-table ip-contractors" aria-labelledby="contractors-h">
+                  <thead>
+                    <tr>
+                      <th scope="col" data-i18n="ip-col-contractor">Contractor</th>
+                      <th scope="col" class="ip-num" aria-sort="descending">
+                        <button type="button" data-sort="count" data-i18n="ip-stat-projects">Projects</button>
+                      </th>
+                      <th scope="col" class="ip-num">
+                        <button type="button" data-sort="budget" data-i18n="ip-stat-budget">Total budget</button>
+                      </th>
+                      <th scope="col" class="ip-num" data-i18n="ip-status-On-Going">On-Going</th>
+                      <th scope="col" class="ip-num" data-i18n="ip-col-jv">Joint ventures</th>
+                    </tr>
+                  </thead>
+                  <tbody id="contractors"></tbody>
+                </table>
+                <button type="button" class="ip-tool" id="contractors-more" aria-controls="contractors" hidden></button>
+                <div class="ip-stats-note">
+                  <p id="note-jv"></p>
+                  <p id="note-missing"></p>
+                  <p data-i18n="ip-stats-names">
+                    License numbers and former names are left out of contractor names. Names that only look alike are
+                    counted separately. Many projects or a large budget is not evidence of wrongdoing.
+                  </p>
+                </div>
+              </section>
+
+              <div class="ip-breakdowns">
+                <section aria-labelledby="by-lgu-h">
+                  <h3 class="ip-stats-h" id="by-lgu-h" data-i18n="ip-lgu">City / Municipality</h3>
+                  <table class="ip-table ip-stats-table" aria-labelledby="by-lgu-h">
+                    <thead>
+                      <tr>
+                        <th scope="col" data-i18n="ip-lgu">City / Municipality</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-projects">Projects</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-budget">Total budget</th>
+                      </tr>
+                    </thead>
+                    <tbody id="by-lgu"></tbody>
+                  </table>
+                </section>
+                <section aria-labelledby="by-year-h">
+                  <h3 class="ip-stats-h" id="by-year-h" data-i18n="ip-year">Infrastructure year</h3>
+                  <table class="ip-table ip-stats-table" aria-labelledby="by-year-h">
+                    <thead>
+                      <tr>
+                        <th scope="col" data-i18n="ip-year">Infrastructure year</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-projects">Projects</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-budget">Total budget</th>
+                      </tr>
+                    </thead>
+                    <tbody id="by-year"></tbody>
+                  </table>
+                </section>
+                <section aria-labelledby="by-category-h">
+                  <h3 class="ip-stats-h" id="by-category-h" data-i18n="ip-category">Project category</h3>
+                  <table class="ip-table ip-stats-table" aria-labelledby="by-category-h">
+                    <thead>
+                      <tr>
+                        <th scope="col" data-i18n="ip-category">Project category</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-projects">Projects</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-budget">Total budget</th>
+                      </tr>
+                    </thead>
+                    <tbody id="by-category"></tbody>
+                  </table>
+                </section>
+                <section aria-labelledby="by-office-h">
+                  <h3 class="ip-stats-h" id="by-office-h" data-i18n="ip-office">DPWH district office</h3>
+                  <table class="ip-table ip-stats-table" aria-labelledby="by-office-h">
+                    <thead>
+                      <tr>
+                        <th scope="col" data-i18n="ip-office">DPWH district office</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-projects">Projects</th>
+                        <th scope="col" class="ip-num" data-i18n="ip-stat-budget">Total budget</th>
+                      </tr>
+                    </thead>
+                    <tbody id="by-office"></tbody>
+                  </table>
+                </section>
+              </div>
             </div>
 
             <p class="ip-empty" id="empty" hidden data-i18n="ip-empty">No projects match these filters.</p>

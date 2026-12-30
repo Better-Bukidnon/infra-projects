@@ -45,6 +45,7 @@ Never hard-code a color a token already covers. If the accent changes, also chan
 - Controls: `.ip-btn`, `.ip-btn-primary`, `.ip-filter`, `.ip-pager`
 - Map: `.ip-toolbar`, `.ip-tool`, `.ip-seg` (a switch between options), `.ip-pin` (color is status or category, icon is category, size is budget; Terminated is square), `.ip-cluster` (its ring is the mix inside), `.ip-legend`. `#explorer` is the block that goes full screen (`.is-full`), filters included
 - Data: `.ip-table`, `.ip-badge` (a status dot and its label, colored with `--c`), and `.ip-sub`
+- Stats: `.ip-stats-view`, `.ip-stats-table`, `.ip-breakdowns`, and `.ip-pick` (a contractor name that sets the contractor filter). `.ip-picked` is the bar above every view that names that filter and clears it. Don't confuse these with `.ip-stats`, the KPI row
 
 Corners are square. Separate sections with rules (`1px solid var(--ink)` on top) instead of cards or shadows.
 
