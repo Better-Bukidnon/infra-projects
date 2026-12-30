@@ -29,6 +29,7 @@ npm run serve   # http://localhost:8080 (python -m http.server)
 | Categories mix clean values with raw strings ("GAA 2025 SSP", "Roads: Construction - PCCP") | Map them to 6 categories. The original is kept in `categoryRaw`. |
 | A few geotags fall outside the province | Drop coordinates outside a Bukidnon bounding box (`badGeotag: true`). The project still shows in the table. |
 | Contractor names end with an internal ID, e.g. `(36070)` | Strip the trailing ID. |
+| One contractor string can hold joint venture partners (`A (44372) / B`), former names and a `[REVOKED]` marker | List the cleaned partner names in `contractors`, and those marked revoked in `revokedContractors`. `contractor` stays as published. |
 | `infraYear` and `sort` query params are ignored by the API | Filter and sort on our side. |
 
 ## API notes
@@ -57,7 +58,7 @@ The masthead credits Bisto.ph. The top bar links to betterbukidnon.org and the b
 | | Files |
 | --- | --- |
 | Tokens and styles | `assets/css/infra-projects.css` |
-| Map, table and filters | `assets/js/infra-projects.js` |
+| Map, table, stats and filters | `assets/js/infra-projects.js` |
 | Strings (EN/FIL/CEB) and the language switcher | `assets/js/infra-projects-i18n.js` |
 
 `.claude/skills/design-system/SKILL.md` has the tokens, components and rules.

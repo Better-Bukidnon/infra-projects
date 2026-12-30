@@ -1,4 +1,4 @@
-// Infrastructure Projects page: Leaflet map + paginated table over
+// Infrastructure Projects page: Leaflet map, paginated table and stats over
 // data/projects.json, with search, municipality, year, category and status
 // filters. Text goes through window.IPI18N (infra-projects-i18n.js), and the
 // page re-renders when the language changes.
@@ -7,6 +7,8 @@
 
   const DATA_URL = 'data/projects.json';
   const PAGE_SIZE = 25;
+  const VIEWS = ['map', 'table', 'stats'];
+  const TOP_CONTRACTORS = 15; // rows shown before "Show all"
   const BUKIDNON_CENTER = [8.05, 125.0];
 
   const STATUS_ORDER = ['Completed', 'On-Going', 'For Procurement', 'Not Yet Started', 'Terminated'];
@@ -46,7 +48,8 @@
   const pinSize = (budget) => (budget >= SIZE_BIG ? 34 : budget >= SIZE_MID ? 26 : 20);
 
   const $ = (id) => document.getElementById(id);
-  const state = { all: [], filtered: [], view: 'map', page: 1, map: null, cluster: null, syncedAt: null, colorBy: 'status', base: 'streets' };
+  const state = { all: [], filtered: [], view: 'map', page: 1, map: null, cluster: null, syncedAt: null, colorBy: 'status', base: 'streets', contractor: '', sort: 'count', allContractors: false };
+  // contractor: exact partner name picked in the stats. sort: 'count' or 'budget'.
   // dirty: markers need rebuilding. wantFit: re-frame the map around them. atFit: the user hasn't moved it since.
   const mapState = { dirty: true, wantFit: true, atFit: false, tiles: null };
 
@@ -89,6 +92,7 @@
   const categoryColor = (c) => CATEGORY_COLOR[c] || 'var(--ip-other)';
   const glyph = (c) =>
     `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${CATEGORY_ICON[c] || CATEGORY_ICON.Other}"/></svg>`;
+  const partnersOf = (p) => p.contractors || [];
   const placeOf = (p) => [p.lgu, p.office].filter(Boolean).join(' · ') || '—';
 
   // ---------- filters ----------
@@ -143,6 +147,7 @@
       lgu: $('f-lgu').value,
       year: $('f-year').value,
       category: $('f-category').value,
+      contractor: state.contractor,
       statuses: new Set([...$('f-status').querySelectorAll('input:checked')].map((i) => i.value)),
     };
   }
@@ -151,6 +156,7 @@
     if (f.lgu && p.lgu !== f.lgu) return false;
     if (f.year && String(p.year) !== f.year) return false;
     if (f.category && p.category !== f.category) return false;
+    if (f.contractor && !partnersOf(p).includes(f.contractor)) return false;
     if (!ignoreStatus && !f.statuses.has(p.status)) return false;
     if (f.q) {
       const hay = `${p.title} ${p.contractor ?? ''} ${p.id} ${p.lgu ?? ''}`.toLowerCase();
@@ -211,9 +217,13 @@
       ? t('ip-map-none', 'None of these projects has a usable location. See them in the table.')
       : t('ip-empty', 'No projects match these filters.');
     $('view-map').hidden = !isMap;
+    $('view-stats').hidden = state.view !== 'stats' || list.length === 0;
+    $('picked').hidden = !state.contractor;
+    $('picked-name').textContent = state.contractor;
     $('view-table').hidden = state.view !== 'table' || list.length === 0;
 
     if (isMap) renderMap();
+    else if (state.view === 'stats') renderStats();
     else renderTable();
   }
 
@@ -499,12 +509,12 @@
     const f = readFilters();
     const boxes = $('f-status').querySelectorAll('input').length;
     const more = [f.lgu, f.year, f.category, f.statuses.size !== boxes].filter(Boolean).length;
-    const active = more + (f.q ? 1 : 0);
+    const active = more + (f.q ? 1 : 0) + (f.contractor ? 1 : 0);
     const count = (n) => (n ? ` (${t('ip-filters-active', '{n} active', { n })})` : '');
     $('filters-toggle').setAttribute('aria-expanded', String(open));
     $('filters-toggle-label').textContent =
       (open ? t('ip-filters-hide', 'Hide filters') : t('ip-filters-show', 'Show filters')) + count(active);
-    // The phone button leaves out the search, which stays on screen there.
+    // The phone button counts only what it hides: the search box and the picked contractor stay on screen.
     $('filters-more').setAttribute('aria-expanded', String(open));
     $('filters-more').textContent =
       (open ? t('ip-filters-fewer', 'Show fewer filters') : t('ip-filters-more', 'Show more filters')) + count(more);
@@ -587,6 +597,126 @@
     $('pager').innerHTML = html;
   }
 
+  // ---------- stats ----------
+
+  // Totals per key. A project counts in full under each of its keys, so a
+  // joint venture counts for every partner.
+  function tally(list, keysOf) {
+    const groups = new Map();
+    for (const p of list) {
+      for (const key of keysOf(p)) {
+        if (!groups.has(key)) groups.set(key, { key, count: 0, budget: 0, ongoing: 0, joint: 0 });
+        const g = groups.get(key);
+        g.count++;
+        g.budget += p.budget || 0;
+        if (p.status === 'On-Going') g.ongoing++;
+        if (partnersOf(p).length > 1) g.joint++;
+      }
+    }
+    return [...groups.values()];
+  }
+
+  const moneyCell = (n) => `<td class="ip-num" title="${esc(peso(n))}">${pesoShort(n)}</td>`;
+
+  function renderStats() {
+    renderContractors();
+    const byBudget = (a, b) => b.budget - a.budget || b.count - a.count;
+    renderBreakdown('by-lgu', 'lgu', byBudget, t('ip-lgu-none', 'No match in the description'));
+    renderBreakdown('by-year', 'year', (a, b) => b.key - a.key);
+    renderBreakdown('by-category', 'category', byBudget, '', categoryLabel);
+    renderBreakdown('by-office', 'office', byBudget);
+  }
+
+  function renderContractors() {
+    const list = state.filtered;
+    const other = state.sort === 'count' ? 'budget' : 'count';
+    const rows = tally(list, partnersOf).sort(
+      (a, b) => b[state.sort] - a[state.sort] || b[other] - a[other] || a.key.localeCompare(b.key),
+    );
+    const shown = state.allContractors ? rows : rows.slice(0, TOP_CONTRACTORS);
+
+    $('contractors-h').textContent =
+      state.sort === 'count' ? t('ip-stats-most', 'Most projects') : t('ip-stats-largest', 'Largest total budget');
+    for (const b of $('view-stats').querySelectorAll('[data-sort]')) {
+      if (b.dataset.sort === state.sort) b.parentElement.setAttribute('aria-sort', 'descending');
+      else b.parentElement.removeAttribute('aria-sort');
+    }
+
+    // The last two columns don't fit on a phone, where the line under the name replaces them.
+    const ongoing = t('ip-status-On-Going', 'On-Going');
+    const joint = t('ip-col-jv', 'Joint ventures');
+    $('contractors').innerHTML =
+      shown
+        .map(
+          (g) => `<tr>
+          <td><button type="button" class="ip-pick" data-contractor="${esc(g.key)}">${esc(g.key)}</button>
+            <span class="ip-sub ip-phone-only">${esc(ongoing)}: ${num(g.ongoing)} · ${esc(joint)}: ${num(g.joint)}</span></td>
+          <td class="ip-num">${num(g.count)}</td>
+          ${moneyCell(g.budget)}
+          <td class="ip-num">${num(g.ongoing)}</td>
+          <td class="ip-num">${num(g.joint)}</td>
+        </tr>`,
+        )
+        .join('') || `<tr><td colspan="5">${esc(t('ip-stats-nocontractor', 'None of these projects lists a contractor.'))}</td></tr>`;
+
+    $('contractors-more').hidden = rows.length <= TOP_CONTRACTORS;
+    $('contractors-more').setAttribute('aria-expanded', String(state.allContractors));
+    $('contractors-more').textContent = state.allContractors
+      ? t('ip-stats-less', 'Show only the top {n}', { n: num(TOP_CONTRACTORS) })
+      : t('ip-stats-more', 'Show all {n} contractors', { n: num(rows.length) });
+
+    $('note-jv').textContent = t(
+      'ip-stats-jv',
+      'A joint venture counts in full for each partner, so contractor totals overlap. Joint ventures here: {n}.',
+      { n: num(list.filter((p) => partnersOf(p).length > 1).length) },
+    );
+    $('note-missing').textContent = t(
+      'ip-stats-missing',
+      'Projects here with no contractor listed: {c}. With no matched city or municipality: {l}.',
+      { c: num(list.filter((p) => !partnersOf(p).length).length), l: num(list.filter((p) => !p.lgu).length) },
+    );
+  }
+
+  // Projects without a value go last, so each table adds up to the full total.
+  function renderBreakdown(id, field, order, none = '—', label = String) {
+    const rows = tally(state.filtered, (p) => [p[field]]).sort(
+      (a, b) => (a.key == null) - (b.key == null) || order(a, b),
+    );
+    $(id).innerHTML = rows
+      .map(
+        (g) => `<tr><td>${g.key == null ? `<span class="ip-muted">${esc(none)}</span>` : esc(label(g.key))}</td>
+          <td class="ip-num">${num(g.count)}</td>${moneyCell(g.budget)}</tr>`,
+      )
+      .join('');
+  }
+
+  function wireStats() {
+    $('view-stats').addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.sort) {
+        state.sort = b.dataset.sort;
+        renderContractors();
+      } else if (b.id === 'contractors-more') {
+        state.allContractors = !state.allContractors;
+        renderContractors();
+        if (!state.allContractors) b.scrollIntoView({ block: 'nearest' });
+      } else if (b.dataset.contractor) {
+        // The table lists every project; the map leaves out those with no location.
+        state.contractor = b.dataset.contractor;
+        apply({ fit: 'always' });
+        setView('table');
+        $('picked').focus({ preventScroll: true });
+        $('explorer').scrollIntoView({ block: 'start' });
+      }
+    });
+    $('picked-clear').addEventListener('click', () => {
+      state.contractor = '';
+      apply({ fit: 'always' });
+      $('results').focus({ preventScroll: true }); // the button just disappeared
+    });
+  }
+
   // ---------- wiring ----------
 
   function setView(view) {
@@ -596,7 +726,7 @@
     render();
   }
 
-  // The subnav's Map and Table links act as tabs for the results panel.
+  // The subnav's Map, Table and Stats links act as tabs for the results panel.
   function markView() {
     for (const a of document.querySelectorAll('.ip-subnav a[data-view]')) {
       if (a.dataset.view === state.view) a.setAttribute('aria-current', 'true');
@@ -630,6 +760,7 @@
       $('f-search').value = '';
       $('f-lgu').value = $('f-year').value = $('f-category').value = '';
       for (const i of $('f-status').querySelectorAll('input')) i.checked = true;
+      state.contractor = '';
       apply({ fit: 'always' });
     });
 
@@ -667,6 +798,11 @@
         if (results.getBoundingClientRect().top < 0) results.scrollIntoView({ block: 'start', behavior: 'smooth' });
       });
     }
+    window.addEventListener('hashchange', () => {
+      const view = window.location.hash.slice(1);
+      if (VIEWS.includes(view) && view !== state.view) setView(view);
+    });
+    wireStats();
     $('pager').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-page]');
       if (!b || b.disabled) return;
@@ -699,7 +835,8 @@
 
   async function main() {
     showToday();
-    state.view = window.location.hash.slice(1) === 'table' ? 'table' : 'map';
+    const hash = window.location.hash.slice(1);
+    state.view = VIEWS.includes(hash) ? hash : 'map';
     markView();
     wire();
     // On a phone the filters would push the map off the first screen, and the legend would cover it.

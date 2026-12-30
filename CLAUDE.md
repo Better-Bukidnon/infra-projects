@@ -4,11 +4,11 @@ A static map and table of DPWH infrastructure projects in Bukidnon, sourced from
 
 ## Layout
 
-- `scripts/sync.mjs`: API → `data/projects.json`. All data cleanup happens here: LGU extraction, category mapping, the geotag bounding box, and contractor names. It has no dependencies.
+- `scripts/sync.mjs`: API → `data/projects.json`. All data cleanup happens here: LGU extraction, category mapping, the geotag bounding box, and contractor names (`contractor` as published, `contractors` the cleaned joint venture partners, `revokedContractors` those marked revoked). It has no dependencies.
 - `scripts/build.mjs`: copies `index.html`, `assets/` and `data/` into `dist/` and writes `_headers`.
-- `index.html`: the whole site. It has its own masthead, a subnav (Map, Table, About the data), a KPI row, the map and table, and a footer. Plain HTML, CSS and JS, with no build step. Leaflet 1.9.4 and markercluster 1.5.3 load from unpkg. Fonts (Figtree, Inter, JetBrains Mono) load from Google Fonts.
+- `index.html`: the whole site. It has its own masthead, a subnav (Map, Table, Stats, About the data), a KPI row, the map, table and stats, and a footer. Plain HTML, CSS and JS, with no build step. Leaflet 1.9.4 and markercluster 1.5.3 load from unpkg. Fonts (Figtree, Inter, JetBrains Mono) load from Google Fonts.
 - `assets/css/infra-projects.css`: the tokens and every style.
-- `assets/js/infra-projects.js`: the map, table and filters.
+- `assets/js/infra-projects.js`: the map, table, stats and filters.
 - `assets/js/infra-projects-i18n.js`: the `ip-*` strings in en, fil and ceb, plus the language switcher (`window.IPI18N`).
 - `assets/images/favicon.svg`
 - `wrangler.jsonc`: Cloudflare Workers static-assets deploy of `dist/`.
