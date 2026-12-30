@@ -390,6 +390,16 @@
     map.on('moveend', renderInView);
     map.on('dragstart zoomstart', () => (mapState.atFit = false));
 
+    // On phones, tapping the map puts away whatever is open over it.
+    map.on('preclick', () => {
+      if (!isPhone()) return;
+      $('legend').open = false;
+      if (isFull()) {
+        $('explorer').classList.add('is-nofilters');
+        renderFiltersToggle();
+      }
+    });
+
     wireWheel(map);
 
     // Covers full screen, the filter panel opening and closing, and window resizes.
@@ -397,6 +407,7 @@
       if (state.view !== 'map') return;
       map.invalidateSize({ animate: false });
       if (mapState.atFit) fitMap();
+      L.Popup.mergeOptions({ autoPanPaddingTopLeft: [5, 5 + coveredTop()] });
     }).observe($('ip-map'));
 
     setBase(state.base);
@@ -453,7 +464,7 @@
     const legend = $('legend');
     const left = legend.open && state.map.getSize().x > 800 ? legend.offsetWidth + 24 : 24;
     state.map.fitBounds(bounds, {
-      paddingTopLeft: [left, 28],
+      paddingTopLeft: [left, 28 + coveredTop()],
       paddingBottomRight: [24, 16],
       maxZoom: 14,
       animate: false,
@@ -562,22 +573,34 @@
     const open = !$('explorer').classList.contains('is-nofilters');
     const f = readFilters();
     const boxes = $('f-status').querySelectorAll('input').length;
-    const active = [f.q, f.lgu, f.year, f.category, f.flag, f.contractor, f.statuses.size !== boxes].filter(Boolean).length;
+    const more = [f.lgu, f.year, f.category, f.flag, f.statuses.size !== boxes].filter(Boolean).length;
+    const active = more + (f.q ? 1 : 0) + (f.contractor ? 1 : 0);
+    const count = (n) => (n ? ` (${t('ip-filters-active', '{n} active', { n })})` : '');
     $('filters-toggle').setAttribute('aria-expanded', String(open));
     $('filters-toggle-label').textContent =
-      (open ? t('ip-filters-hide', 'Hide filters') : t('ip-filters-show', 'Show filters')) +
-      (active ? ` (${t('ip-filters-active', '{n} active', { n: active })})` : '');
+      (open ? t('ip-filters-hide', 'Hide filters') : t('ip-filters-show', 'Show filters')) + count(active);
+    // The phone button counts only what it hides: the search box and the picked contractor stay on screen.
+    $('filters-more').setAttribute('aria-expanded', String(open));
+    $('filters-more').textContent =
+      (open ? t('ip-filters-fewer', 'Show fewer filters') : t('ip-filters-more', 'Show more filters')) + count(more);
   }
 
   const fullElement = () => document.fullscreenElement || document.webkitFullscreenElement;
   const isFull = () => $('explorer').classList.contains('is-full');
+  const isPhone = () => window.matchMedia('(max-width: 768px)').matches;
+
+  // In full screen on phones the search and filter buttons float over the top of the map.
+  const coveredTop = () =>
+    isFull() && isPhone()
+      ? $('filters-more').getBoundingClientRect().bottom - $('ip-map').getBoundingClientRect().top
+      : 0;
 
   // Reflects the state on the page. With no Fullscreen API (iPhone), the
   // is-full class alone pins the block over the whole window.
   function markFull(on) {
     $('explorer').classList.toggle('is-full', on);
     document.documentElement.classList.toggle('ip-noscroll', on);
-    const b = $('fullscreen');
+    const b = $('fullscreen-label');
     b.dataset.i18n = on ? 'ip-full-exit' : 'ip-full-open';
     b.textContent = on ? t('ip-full-exit', 'Exit full screen') : t('ip-full-open', 'Open full screen');
     if (state.map) state.map.scrollWheelZoom[on ? 'enable' : 'disable']();
@@ -807,10 +830,12 @@
       apply({ fit: 'always' });
     });
 
-    $('filters-toggle').addEventListener('click', () => {
-      $('explorer').classList.toggle('is-nofilters');
-      renderFiltersToggle();
-    });
+    for (const id of ['filters-toggle', 'filters-more']) {
+      $(id).addEventListener('click', () => {
+        $('explorer').classList.toggle('is-nofilters');
+        renderFiltersToggle();
+      });
+    }
     const segment = (id, key, fn) =>
       $(id).addEventListener('click', (e) => {
         const b = e.target.closest('button');
@@ -881,7 +906,7 @@
     markView();
     wire();
     // On a phone the filters would push the map off the first screen, and the legend would cover it.
-    const small = window.matchMedia('(max-width: 768px)').matches;
+    const small = isPhone();
     $('explorer').classList.toggle('is-nofilters', small);
     $('legend').open = !small;
     renderFiltersToggle();
