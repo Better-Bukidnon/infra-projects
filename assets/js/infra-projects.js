@@ -226,6 +226,9 @@
       o.textContent = `${label} (${num(flaggable.filter((p) => hasFlag(p, o.value)).length)})`;
     }
 
+    $('flag-only').setAttribute('aria-pressed', String(!!f.flag));
+    $('flag-only-label').textContent = t('ip-flag-only', 'Show only flagged ({n})', { n: num(flaggable.length) });
+
     state.filtered = state.all.filter((p) => matches(p, f, false));
     if (!keepPage) state.page = 1;
     render();
@@ -822,6 +825,11 @@
     $('f-search').addEventListener('input', debounce(() => apply({ fit: 'always' }), 200));
     $('f-lgu').addEventListener('change', () => apply({ fit: 'always' }));
     for (const id of ['f-year', 'f-category', 'f-flag', 'f-status']) $(id).addEventListener('change', () => apply());
+    // On for any reason picked in the filter, so pressing it again always brings back every project.
+    $('flag-only').addEventListener('click', () => {
+      $('f-flag').value = $('f-flag').value ? '' : 'any';
+      apply();
+    });
     $('f-reset').addEventListener('click', () => {
       $('f-search').value = '';
       $('f-lgu').value = $('f-year').value = $('f-category').value = $('f-flag').value = '';

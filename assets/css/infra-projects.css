@@ -871,6 +871,19 @@ h3 {
   padding: 0;
   list-style: none;
 }
+.ip-flag-bar {
+  padding: 8px 0;
+  border-top: 1px solid var(--ink);
+}
+#flag-only {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+#flag-only[aria-pressed='true'] {
+  color: var(--paper);
+  background: var(--ink);
+}
 .ip-flag-note {
   margin: 0;
   padding: 8px 12px;
@@ -1347,6 +1360,14 @@ h3 {
   .is-full .ip-map-panel {
     border: 0;
   }
+  #flag-only {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+  .is-full .ip-flag-bar {
+    padding: 6px var(--side);
+  }
   .is-full .ip-source {
     margin: 0;
     padding: 4px var(--side) max(4px, env(safe-area-inset-bottom));
@@ -1355,6 +1376,7 @@ h3 {
   }
   /* Below the map, clear of the floating controls */
   .is-full .ip-picked,
+  .is-full .ip-flag-bar,
   .is-full .ip-flag-note,
   .is-full .ip-source {
     order: 1;

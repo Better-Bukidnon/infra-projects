@@ -126,6 +126,7 @@
       'ip-flag': 'Worth checking',
       'ip-flag-all': 'All projects',
       'ip-flag-any': 'Any reason',
+      'ip-flag-only': 'Show only flagged ({n})',
       'ip-flag-revoked': 'License marked revoked',
       'ip-flag-terminated': 'Terminated',
       'ip-flag-slow': 'Running long with low progress',
@@ -142,7 +143,7 @@
       'ip-about-revoked': "The source data shows [REVOKED] with the contractor's license number. It doesn't say when that happened, and it may have been after the project was finished. In a joint venture, the flag names the partner.",
       'ip-about-terminated': "The project's status is Terminated. The data used here doesn't say why.",
       'ip-about-slow': 'The project is On-Going, started more than a year ago, and is less than 50% complete. Projects with no start date or progress are not flagged.',
-      'ip-about-procurement': 'The project is still For Procurement, and its infrastructure year is at least 2 years before the current year.',
+      'ip-about-procurement': 'The project is still For Procurement, and its infrastructure year is at least 3 years before the current year.',
     },
     fil: {
       'ip-skip': 'Lumaktaw sa pangunahing nilalaman',
@@ -256,6 +257,7 @@
       'ip-flag': 'Dapat suriin',
       'ip-flag-all': 'Lahat ng proyekto',
       'ip-flag-any': 'Anumang dahilan',
+      'ip-flag-only': 'Ipakita lang ang may flag ({n})',
       'ip-flag-revoked': 'Lisensyang nakamarkang binawi',
       'ip-flag-terminated': 'Tinapos ang kontrata',
       'ip-flag-slow': 'Matagal na ngunit mababa ang progreso',
@@ -272,7 +274,7 @@
       'ip-about-revoked': 'May [REVOKED] sa tabi ng numero ng lisensya ng kontratista sa pinagmulang datos. Hindi nito sinasabi kung kailan iyon nangyari, at maaaring pagkatapos nang matapos ang proyekto. Sa joint venture, pinapangalanan ng flag ang kasosyo.',
       'ip-about-terminated': 'Tinapos ang kontrata ng proyekto. Hindi sinasabi ng datos na ginamit dito kung bakit.',
       'ip-about-slow': 'Kasalukuyang ginagawa ang proyekto, nagsimula mahigit isang taon na ang nakalipas, at wala pang 50% ang tapos. Hindi fina-flag ang mga proyektong walang petsa ng simula o progreso.',
-      'ip-about-procurement': 'Para pa rin sa procurement ang proyekto, at ang taon nito ay hindi bababa sa 2 taon bago ang kasalukuyang taon.',
+      'ip-about-procurement': 'Para pa rin sa procurement ang proyekto, at ang taon nito ay hindi bababa sa 3 taon bago ang kasalukuyang taon.',
     },
     ceb: {
       'ip-skip': 'Laktaw ngadto sa panguna nga sulod',
@@ -386,6 +388,7 @@
       'ip-flag': 'Angay susihon',
       'ip-flag-all': 'Tanang proyekto',
       'ip-flag-any': 'Bisan unsang rason',
+      'ip-flag-only': 'Ipakita lang ang adunay flag ({n})',
       'ip-flag-revoked': 'Lisensya nga gimarkahan nga gibawi',
       'ip-flag-terminated': 'Gitapos ang kontrata',
       'ip-flag-slow': 'Dugay na apan ubos ang progreso',
@@ -402,7 +405,7 @@
       'ip-about-revoked': 'Adunay [REVOKED] uban sa numero sa lisensya sa kontraktor sa tinubdan nga datos. Wala kini mag-ingon kung kanus-a kini nahitabo, ug basin human na nahuman ang proyekto. Sa joint venture, ginganlan sa flag ang kauban.',
       'ip-about-terminated': 'Gitapos ang kontrata sa proyekto. Ang datos nga gigamit dinhi wala mag-ingon kung ngano.',
       'ip-about-slow': 'Gihimo pa ang proyekto, nagsugod sobra sa usa ka tuig na ang milabay, ug ubos sa 50% ang nahuman. Dili i-flag ang mga proyekto nga walay petsa sa pagsugod o progreso.',
-      'ip-about-procurement': 'Para pa gihapon sa procurement ang proyekto, ug ang tuig niini dili moubos sa 2 ka tuig una sa kasamtangang tuig.',
+      'ip-about-procurement': 'Para pa gihapon sa procurement ang proyekto, ug ang tuig niini dili moubos sa 3 ka tuig una sa kasamtangang tuig.',
     },
   };
 

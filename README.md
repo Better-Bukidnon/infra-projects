@@ -41,7 +41,7 @@ The sync also saves a `flags` list with each project, for example `"flags":["rev
 | `revoked` | `[REVOKED]` appears in the contractor's name |
 | `terminated` | Status is Terminated |
 | `slow` | On-Going, started more than a year ago, and under 50% complete |
-| `procurement` | For Procurement, and the infrastructure year is at least 2 years before the current year |
+| `procurement` | For Procurement, and the infrastructure year is at least 3 years before the current year |
 
 The rules use the date in the Philippines at sync time, so `slow` can change on any day and `procurement` jumps every January 1. The page turns the codes into translated reasons.
 

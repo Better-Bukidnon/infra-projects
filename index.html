@@ -173,6 +173,13 @@
               <span><span data-i18n="ip-f-contractor">Contractor</span>: <strong id="picked-name"></strong></span>
               <button type="button" class="ip-tool" id="picked-clear" data-i18n="ip-contractor-clear">Clear contractor</button>
             </div>
+            <!-- A shortcut for "Any reason" in the Worth checking filter -->
+            <div class="ip-flag-bar">
+              <button type="button" class="ip-tool" id="flag-only" aria-pressed="false">
+                <i class="ip-flag" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 14V2.5h8L10 6l2.5 3.5h-8" /></svg></i>
+                <span id="flag-only-label">Show only flagged</span>
+              </button>
+            </div>
             <p class="ip-flag-note" id="flag-note" hidden data-i18n="ip-flag-note-long">
               A flag is not proof of wrongdoing. The rules are explained under About the data.
             </p>
@@ -346,7 +353,7 @@
               </dd>
               <dt data-i18n="ip-flag-procurement">Stuck in procurement</dt>
               <dd data-i18n="ip-about-procurement">
-                The project is still For Procurement, and its infrastructure year is at least 2 years before the current year.
+                The project is still For Procurement, and its infrastructure year is at least 3 years before the current year.
               </dd>
             </dl>
           </div>
