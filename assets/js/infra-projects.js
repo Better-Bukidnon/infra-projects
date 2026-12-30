@@ -42,6 +42,15 @@
     'Flood Control and Drainage': 'M1.5 6c1.6-2 3.2-2 4.8 0s3.2 2 4.8 0 2.4-1.5 3.4-1M1.5 11c1.6-2 3.2-2 4.8 0s3.2 2 4.8 0 2.4-1.5 3.4-1',
     Other: 'M8 5v6M5 8h6',
   };
+  // "Worth checking" codes set by scripts/sync.mjs, in its order. An unknown code is ignored.
+  const FLAGS = ['revoked', 'terminated', 'slow', 'procurement'];
+  const FLAG_LABEL = {
+    revoked: 'License marked revoked',
+    terminated: 'Terminated',
+    slow: 'Running long with low progress',
+    procurement: 'Stuck in procurement',
+  };
+
   // Pin diameter by budget. Roughly half the projects fall in the first step, a tenth in the last.
   const SIZE_MID = 5e6;
   const SIZE_BIG = 50e6;
@@ -95,6 +104,34 @@
   const partnersOf = (p) => p.contractors || [];
   const placeOf = (p) => [p.lgu, p.office].filter(Boolean).join(' · ') || '—';
 
+  // ---------- worth checking ----------
+
+  const flagsOf = (p) => (p.flags || []).filter((c) => FLAGS.includes(c));
+  const FLAG_MARK = '<i class="ip-flag" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4.5 14V2.5h8L10 6l2.5 3.5h-8"/></svg></i>';
+
+  // The specific fact behind a flag. Plain text: escape it before use.
+  function flagReason(p, code) {
+    if (code === 'revoked') {
+      return partnersOf(p).length > 1
+        ? t('ip-flag-revoked-jv', 'License marked revoked in the source data: {names}.', { names: p.revokedContractors.join(', ') })
+        : t('ip-flag-revoked-why', 'License marked revoked in the source data.');
+    }
+    if (code === 'terminated') return t('ip-flag-terminated-why', 'Status is Terminated in the source data.');
+    if (code === 'slow') {
+      // A date without a time is parsed as UTC, so format it as UTC to keep the day.
+      const date = new Date(p.startDate).toLocaleDateString(locale(), { dateStyle: 'long', timeZone: 'UTC' });
+      return t('ip-flag-slow-why', 'Started {date}. {n}% complete.', { date, n: num(p.progress) });
+    }
+    return t('ip-flag-procurement-why', 'Still For Procurement. Infrastructure year {year}.', { year: p.year });
+  }
+
+  function flagsHtml(p) {
+    const flags = flagsOf(p);
+    if (!flags.length) return '';
+    return `<div class="ip-flags"><strong>${FLAG_MARK}${esc(t('ip-flag', 'Worth checking'))}</strong>
+      <ul>${flags.map((c) => `<li>${esc(flagReason(p, c))}</li>`).join('')}</ul></div>`;
+  }
+
   // ---------- filters ----------
 
   // Option values stay in English (they match the data); only labels translate.
@@ -125,6 +162,8 @@
       ),
     );
 
+    keep($('f-flag'), () => fillSelect($('f-flag'), ['any', ...FLAGS]));
+
     const checked = new Set([...$('f-status').querySelectorAll('input:checked')].map((i) => i.value));
     const first = !$('f-status').children.length;
     const statuses = uniq('status').sort(
@@ -147,15 +186,19 @@
       lgu: $('f-lgu').value,
       year: $('f-year').value,
       category: $('f-category').value,
+      flag: $('f-flag').value,
       contractor: state.contractor,
       statuses: new Set([...$('f-status').querySelectorAll('input:checked')].map((i) => i.value)),
     };
   }
 
+  const hasFlag = (p, v) => (v === 'any' ? flagsOf(p).length > 0 : flagsOf(p).includes(v));
+
   function matches(p, f, ignoreStatus) {
     if (f.lgu && p.lgu !== f.lgu) return false;
     if (f.year && String(p.year) !== f.year) return false;
     if (f.category && p.category !== f.category) return false;
+    if (f.flag && !hasFlag(p, f.flag)) return false;
     if (f.contractor && !partnersOf(p).includes(f.contractor)) return false;
     if (!ignoreStatus && !f.statuses.has(p.status)) return false;
     if (f.q) {
@@ -175,6 +218,13 @@
     const counts = {};
     for (const p of state.all) if (matches(p, f, true)) counts[p.status] = (counts[p.status] || 0) + 1;
     for (const el of $('f-status').querySelectorAll('.ip-count')) el.textContent = num(counts[el.dataset.status] || 0);
+
+    // The same goes for the counts beside each "Worth checking" option.
+    const flaggable = state.all.filter((p) => flagsOf(p).length && matches(p, { ...f, flag: '' }, false));
+    for (const o of $('f-flag').querySelectorAll('option:not([value=""])')) {
+      const label = o.value === 'any' ? t('ip-flag-any', 'Any reason') : t('ip-flag-' + o.value, FLAG_LABEL[o.value]);
+      o.textContent = `${label} (${num(flaggable.filter((p) => hasFlag(p, o.value)).length)})`;
+    }
 
     state.filtered = state.all.filter((p) => matches(p, f, false));
     if (!keepPage) state.page = 1;
@@ -221,6 +271,7 @@
     $('picked').hidden = !state.contractor;
     $('picked-name').textContent = state.contractor;
     $('view-table').hidden = state.view !== 'table' || list.length === 0;
+    $('flag-note').hidden = !$('f-flag').value;
 
     if (isMap) renderMap();
     else if (state.view === 'stats') renderStats();
@@ -239,7 +290,14 @@
     return `<div class="ip-popup"><h3>${esc(p.title)}</h3>
       <span class="ip-sub">${esc(categoryLabel(p.category))}</span>
       ${p.status === 'On-Going' && p.progress != null ? `<div class="ip-progress"><span style="width:${Math.min(100, Math.max(0, Number(p.progress) || 0))}%"></span></div>` : ''}
-      <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl></div>`;
+      ${flagsHtml(p)}
+      <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>
+      ${
+        flagsOf(p).length
+          ? `<p class="ip-popup-note">${esc(t('ip-flag-note', 'A flag is not proof of wrongdoing.'))}
+        <a href="https://bisto.ph/project/${encodeURIComponent(p.id)}" target="_blank" rel="noopener noreferrer">${esc(t('ip-report', 'Report or monitor a project on Bisto.ph'))} <span aria-hidden="true">↗</span></a></p>`
+          : ''
+      }</div>`;
   }
 
   const keyOf = (p) => (state.colorBy === 'category' ? p.category : p.status);
@@ -287,7 +345,7 @@
   }
 
   const pinHtml = (p) =>
-    `<div class="ip-pin${p.status === 'Terminated' ? ' ip-pin-square' : ''}" style="--c:${colorOf(keyOf(p))};--s:${pinSize(p.budget)}px">${glyph(p.category)}</div>`;
+    `<div class="ip-pin${p.status === 'Terminated' ? ' ip-pin-square' : ''}" style="--c:${colorOf(keyOf(p))};--s:${pinSize(p.budget)}px">${glyph(p.category)}${flagsOf(p).length ? FLAG_MARK : ''}</div>`;
 
   function initMap() {
     const map = L.map('ip-map', { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: false, maxZoom: 18 }).setView(
@@ -416,7 +474,11 @@
         if (p.lat == null) continue;
         const box = Math.max(24, pinSize(p.budget)); // never a click target under 24px
         const icon = L.divIcon({ className: 'ip-marker', html: pinHtml(p), iconSize: [box, box] });
-        const m = L.marker([p.lat, p.lng], { icon, title: p.title, riseOnHover: true });
+        const m = L.marker([p.lat, p.lng], {
+          icon,
+          title: p.title + (flagsOf(p).length ? ` (${t('ip-flag', 'Worth checking')})` : ''),
+          riseOnHover: true,
+        });
         m.project = p;
         markers.push(m.bindPopup(() => popupHtml(p), { maxWidth: 340, maxHeight: 360 }));
       }
@@ -487,6 +549,9 @@
       row(pin('var(--ink-3)', '', pinSize(SIZE_MID)), `${short(SIZE_MID)} – ${short(SIZE_BIG)}`),
       row(pin('var(--ink-3)', '', pinSize(SIZE_BIG)), t('ip-legend-over', '{n} and up', { n: short(SIZE_BIG) })),
     ], 'ip-legend-sizes');
+    html += group(t('ip-flag', 'Worth checking'), [
+      row(pin('var(--ink-3)', FLAG_MARK, 20), t('ip-legend-flag', 'Small flag: open the pin for the reason')),
+    ]);
     html += `<p class="ip-legend-note">${esc(t('ip-legend-ring', 'A numbered circle is a group of projects. Its ring shows their mix.'))}</p>`;
     $('legend-body').innerHTML = html;
   }
@@ -497,7 +562,7 @@
     const open = !$('explorer').classList.contains('is-nofilters');
     const f = readFilters();
     const boxes = $('f-status').querySelectorAll('input').length;
-    const active = [f.q, f.lgu, f.year, f.category, f.contractor, f.statuses.size !== boxes].filter(Boolean).length;
+    const active = [f.q, f.lgu, f.year, f.category, f.flag, f.contractor, f.statuses.size !== boxes].filter(Boolean).length;
     $('filters-toggle').setAttribute('aria-expanded', String(open));
     $('filters-toggle-label').textContent =
       (open ? t('ip-filters-hide', 'Hide filters') : t('ip-filters-show', 'Show filters')) +
@@ -540,11 +605,12 @@
     state.page = Math.min(state.page, pages);
     const start = (state.page - 1) * PAGE_SIZE;
 
-    $('rows').innerHTML = state.filtered
-      .slice(start, start + PAGE_SIZE)
+    const shown = state.filtered.slice(start, start + PAGE_SIZE);
+    $('flag-note').hidden = !$('f-flag').value && !shown.some((p) => flagsOf(p).length);
+    $('rows').innerHTML = shown
       .map(
         (p) => `<tr>
-          <td class="ip-title">${esc(p.title)}<span class="ip-sub">${esc(categoryLabel(p.category))} · ${esc(p.year || '—')} · ${esc(p.id)}</span></td>
+          <td class="ip-title">${esc(p.title)}<span class="ip-sub">${esc(categoryLabel(p.category))} · ${esc(p.year || '—')} · ${esc(p.id)}</span>${flagsHtml(p)}</td>
           <td>${esc(placeOf(p))}</td>
           <td>${esc(p.contractor || '—')}</td>
           <td class="ip-num">${p.budget != null ? peso(p.budget) : '—'}</td>
@@ -732,10 +798,10 @@
   function wire() {
     $('f-search').addEventListener('input', debounce(() => apply({ fit: 'always' }), 200));
     $('f-lgu').addEventListener('change', () => apply({ fit: 'always' }));
-    for (const id of ['f-year', 'f-category', 'f-status']) $(id).addEventListener('change', () => apply());
+    for (const id of ['f-year', 'f-category', 'f-flag', 'f-status']) $(id).addEventListener('change', () => apply());
     $('f-reset').addEventListener('click', () => {
       $('f-search').value = '';
-      $('f-lgu').value = $('f-year').value = $('f-category').value = '';
+      $('f-lgu').value = $('f-year').value = $('f-category').value = $('f-flag').value = '';
       for (const i of $('f-status').querySelectorAll('input')) i.checked = true;
       state.contractor = '';
       apply({ fit: 'always' });

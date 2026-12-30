@@ -144,6 +144,10 @@
               <label for="f-category" data-i18n="ip-category">Project category</label>
               <select id="f-category"><option value="" data-i18n="ip-category-all">All categories</option></select>
             </div>
+            <div class="ip-filter">
+              <label for="f-flag" data-i18n="ip-flag">Worth checking</label>
+              <select id="f-flag"><option value="" data-i18n="ip-flag-all">All projects</option></select>
+            </div>
             <fieldset class="ip-filter">
               <legend data-i18n="ip-status">Project status</legend>
               <div id="f-status"></div>
@@ -159,6 +163,9 @@
               <span><span data-i18n="ip-f-contractor">Contractor</span>: <strong id="picked-name"></strong></span>
               <button type="button" class="ip-tool" id="picked-clear" data-i18n="ip-contractor-clear">Clear contractor</button>
             </div>
+            <p class="ip-flag-note" id="flag-note" hidden data-i18n="ip-flag-note-long">
+              A flag is not proof of wrongdoing. The rules are explained under About the data.
+            </p>
             <div id="view-map" class="ip-panel ip-map-panel">
               <div id="ip-map" role="region" aria-label="Map of infrastructure projects" data-i18n-aria="ip-map-label"></div>
               <details class="ip-legend" id="legend">
@@ -298,6 +305,34 @@
               Project data is published by DPWH and collected by Bisto.ph. Locations, budgets and
               progress may be out of date or wrong. To report a problem with a project, use Bisto.ph.
             </p>
+          </div>
+          <div class="ip-about-flags">
+            <h3 class="ip-stats-h" data-i18n="ip-flag">Worth checking</h3>
+            <p>
+              <strong data-i18n="ip-flag-note">A flag is not proof of wrongdoing.</strong>
+              <span data-i18n="ip-about-flags">
+                It marks a project that matches one of these rules in the source data, which may be late or wrong. The
+                rules are applied at each sync, using the date in the Philippines.
+              </span>
+            </p>
+            <dl>
+              <dt data-i18n="ip-flag-revoked">License marked revoked</dt>
+              <dd data-i18n="ip-about-revoked">
+                The source data shows [REVOKED] with the contractor's license number. It doesn't say when that happened,
+                and it may have been after the project was finished. In a joint venture, the flag names the partner.
+              </dd>
+              <dt data-i18n="ip-flag-terminated">Terminated</dt>
+              <dd data-i18n="ip-about-terminated">The project's status is Terminated. The data used here doesn't say why.</dd>
+              <dt data-i18n="ip-flag-slow">Running long with low progress</dt>
+              <dd data-i18n="ip-about-slow">
+                The project is On-Going, started more than a year ago, and is less than 50% complete. Projects with no
+                start date or progress are not flagged.
+              </dd>
+              <dt data-i18n="ip-flag-procurement">Stuck in procurement</dt>
+              <dd data-i18n="ip-about-procurement">
+                The project is still For Procurement, and its infrastructure year is at least 2 years before the current year.
+              </dd>
+            </dl>
           </div>
         </section>
       </div>

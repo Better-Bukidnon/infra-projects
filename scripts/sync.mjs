@@ -112,6 +112,29 @@ function parseContractors(raw) {
   return { contractors: [...names], revokedContractors: [...revoked] };
 }
 
+// "Worth checking" flags: codes for facts in the source data, never a judgment.
+// The page turns each code into a reason, and explains the rules under "About
+// the data", so change both together. `today` is the sync date (YYYY-MM-DD).
+const FLAG_CODES = ['revoked', 'terminated', 'slow', 'procurement'];
+
+function flagsOf(p, today) {
+  const syncYear = Number(today.slice(0, 4));
+  const yearAgo = syncYear - 1 + today.slice(4);
+  const hits = {
+    revoked: p.revokedContractors.length > 0,
+    terminated: p.status === 'Terminated',
+    // Started more than a year ago, so a start exactly one year ago doesn't count.
+    slow:
+      p.status === 'On-Going' && /^\d{4}-\d{2}-\d{2}/.test(p.startDate ?? '') && p.startDate.slice(0, 10) < yearAgo &&
+      p.progress != null && p.progress < 50,
+    procurement: p.status === 'For Procurement' && p.year != null && p.year <= syncYear - 2,
+  };
+  return FLAG_CODES.filter((code) => hits[code]);
+}
+
+// The date in the Philippines (UTC+8, no daylight saving time).
+const dateInManila = (date) => new Date(date.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+
 async function fetchPage(page, attempt = 1) {
   const url = `${API}?page=${page}&limit=${PAGE_SIZE}&province=${encodeURIComponent(PROVINCE)}`;
   try {
@@ -172,9 +195,12 @@ async function main() {
   }
 
   const seen = new Set();
+  const syncedAt = new Date();
+  const today = dateInManila(syncedAt);
   const projects = rows
     .filter((p) => p.contractId && !seen.has(p.contractId) && seen.add(p.contractId))
     .map(normalize)
+    .map((p) => ({ ...p, flags: flagsOf(p, today) }))
     .sort((a, b) => (b.year ?? 0) - (a.year ?? 0) || (b.budget ?? 0) - (a.budget ?? 0));
 
   if (projects.length < totalCount * 0.95) {
@@ -184,7 +210,7 @@ async function main() {
   const out = {
     source: 'https://bisto.ph',
     api: `${API}?province=${PROVINCE}`,
-    lastSyncedAt: new Date().toISOString(),
+    lastSyncedAt: syncedAt.toISOString(),
     count: projects.length,
     mapped: projects.filter((p) => p.lat != null).length,
     projects,
@@ -203,6 +229,8 @@ async function main() {
     `${projects.filter((p) => p.badGeotag).length} bad geotags, ` +
     `${projects.filter((p) => !p.lgu).length} without LGU) in ${secs}s`,
   );
+  const flagged = FLAG_CODES.map((code) => `${code} ${projects.filter((p) => p.flags.includes(code)).length}`);
+  console.log(`worth checking: ${projects.filter((p) => p.flags.length).length} (${flagged.join(', ')})`);
 }
 
 main().catch((err) => {
